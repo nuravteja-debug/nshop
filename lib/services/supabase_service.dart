@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/nshop_models.dart';
 
@@ -16,6 +17,10 @@ class NShopSupabaseService {
   static const String _supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue: 'sb_publishable_xBAoKCHVl39yNZGk9V58Gw_wS5Gby5F',
+  );
+  static const String _googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
   );
 
   static bool _initialized = false;
@@ -96,6 +101,25 @@ class NShopSupabaseService {
     final c = client;
     if (c == null) return null;
     try {
+      // On mobile (Android/iOS), use native in-app Google Sign-In when
+      // GOOGLE_WEB_CLIENT_ID is configured; otherwise fall back to OAuth.
+      if (!kIsWeb && _googleWebClientId.isNotEmpty) {
+        final googleSignIn = GoogleSignIn(serverClientId: _googleWebClientId);
+        final googleUser = await googleSignIn.signIn();
+        if (googleUser == null) return 'Google sign-in cancelled.';
+        final googleAuth = await googleUser.authentication;
+        final idToken = googleAuth.idToken;
+        if (idToken == null) {
+          return 'Missing Google ID token. Check GOOGLE_WEB_CLIENT_ID.';
+        }
+        await c.auth.signInWithIdToken(
+          provider: OAuthProvider.google,
+          idToken: idToken,
+          accessToken: googleAuth.accessToken,
+        );
+        return null;
+      }
+
       await c.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb
