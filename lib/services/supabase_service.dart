@@ -1,0 +1,289 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Supabase client & database sync service.
+///
+/// Configured with the `nshop` Supabase project by default, and can be
+/// overridden via `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`.
+class NShopSupabaseService {
+  NShopSupabaseService._();
+
+  static const String _supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://kgtsohojjvfnvckblowp.supabase.co',
+  );
+  static const String _supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_xBAoKCHVl39yNZGk9V58Gw_wS5Gby5F',
+  );
+
+  static bool _initialized = false;
+
+  static bool get isConfigured =>
+      _supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty;
+
+  static bool get isReady => _initialized && isConfigured;
+
+  static SupabaseClient? get client =>
+      isReady ? Supabase.instance.client : null;
+
+  static User? get currentUser => client?.auth.currentUser;
+
+  static Stream<AuthState>? get authStateChanges =>
+      client?.auth.onAuthStateChange;
+
+  static Future<void> initialize() async {
+    if (!isConfigured || _initialized) return;
+    try {
+      await Supabase.initialize(
+        url: _supabaseUrl,
+        publishableKey: _supabaseAnonKey,
+      );
+      _initialized = true;
+    } catch (e) {
+      debugPrint('Supabase initialization skipped: $e');
+    }
+  }
+
+  static Future<String?> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final c = client;
+    if (c == null) return null;
+    try {
+      final res = await c.auth.signUp(
+        email: email,
+        password: password,
+        data: {'full_name': name},
+      );
+      final uid = res.user?.id;
+      if (uid != null) {
+        await c.from('profiles').upsert({
+          'id': uid,
+          'full_name': name,
+          'email': email,
+          'tier': 'TIER 1',
+        });
+      }
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  static Future<String?> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final c = client;
+    if (c == null) return null;
+    try {
+      await c.auth.signInWithPassword(email: email, password: password);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  static Future<String?> signInWithGoogle() async {
+    final c = client;
+    if (c == null) return null;
+    try {
+      await c.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb
+            ? Uri.base.origin
+            : 'io.supabase.nshoping://login-callback/',
+      );
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  static Future<void> signOut() async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.auth.signOut();
+    } catch (e) {
+      debugPrint('Supabase signOut error: $e');
+    }
+  }
+
+  static Future<Map<String, dynamic>?> ensureAndFetchProfile(User user) async {
+    final c = client;
+    if (c == null) return null;
+    try {
+      final meta = user.userMetadata ?? const <String, dynamic>{};
+      final name = (meta['full_name'] as String?) ??
+          (meta['name'] as String?) ??
+          (user.email?.split('@').first ?? 'NShop Member');
+      final email = user.email ?? '';
+
+      final existing = await c
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (existing != null) return existing;
+
+      final inserted = await c
+          .from('profiles')
+          .upsert({
+            'id': user.id,
+            'full_name': name,
+            'email': email,
+            'tier': 'TIER 1',
+          })
+          .select()
+          .single();
+      return inserted;
+    } catch (e) {
+      debugPrint('Supabase profile fetch error: $e');
+      return null;
+    }
+  }
+
+  static Future<List<String>> fetchWishlistProductIds() async {
+    final c = client;
+    final uid = c?.auth.currentUser?.id;
+    if (c == null || uid == null) return const [];
+    try {
+      final rows = await c
+          .from('wishlists')
+          .select('product_id')
+          .eq('user_id', uid);
+      return rows
+          .map<String>((r) => r['product_id'] as String)
+          .toList();
+    } catch (e) {
+      debugPrint('Supabase wishlist fetch error: $e');
+      return const [];
+    }
+  }
+
+  static Future<void> syncWishlist({
+    required String productId,
+    required bool liked,
+  }) async {
+    final c = client;
+    final uid = c?.auth.currentUser?.id;
+    if (c == null || uid == null) return;
+    try {
+      if (liked) {
+        await c.from('wishlists').upsert({
+          'user_id': uid,
+          'product_id': productId,
+        });
+      } else {
+        await c
+            .from('wishlists')
+            .delete()
+            .eq('user_id', uid)
+            .eq('product_id', productId);
+      }
+    } catch (e) {
+      debugPrint('Supabase wishlist sync error: $e');
+    }
+  }
+
+  static Future<void> syncOrder({
+    required String orderNumber,
+    required String statusLabel,
+    required String etaLabel,
+    required double total,
+    required String productName,
+    required String variantLabel,
+    required String imageAsset,
+    required String productId,
+  }) async {
+    final c = client;
+    final uid = c?.auth.currentUser?.id;
+    if (c == null || uid == null) return;
+    try {
+      await c.from('orders').insert({
+        'user_id': uid,
+        'order_number': orderNumber,
+        'status_label': statusLabel,
+        'eta_label': etaLabel,
+        'total': total,
+        'product_name': productName,
+        'variant_label': variantLabel,
+        'image_asset': imageAsset,
+        'product_id': productId,
+        'is_active': true,
+      });
+    } catch (e) {
+      debugPrint('Supabase order sync error: $e');
+    }
+  }
+
+  static Future<void> syncProfile({
+    required String fullName,
+    required String shippingAddress,
+    required String paymentSummary,
+    required double walletBalance,
+  }) async {
+    final c = client;
+    final uid = c?.auth.currentUser?.id;
+    if (c == null || uid == null) return;
+    try {
+      await c.from('profiles').update({
+        'full_name': fullName,
+        'shipping_address': shippingAddress,
+        'payment_summary': paymentSummary,
+        'wallet_balance': walletBalance,
+      }).eq('id', uid);
+    } catch (e) {
+      debugPrint('Supabase profile sync error: $e');
+    }
+  }
+
+  /// Sends an order confirmation email via the `send-order-confirmation`
+  /// Supabase Edge Function (backed by Resend).
+  static Future<String?> sendOrderConfirmationEmail({
+    required String to,
+    required String customerName,
+    required String orderNumber,
+    required String productName,
+    required String variantLabel,
+    required double total,
+    required String etaLabel,
+    required String shippingAddress,
+  }) async {
+    final c = client;
+    if (c == null) return 'Supabase is not initialized.';
+    try {
+      final res = await c.functions.invoke(
+        'send-order-confirmation',
+        body: {
+          'to': to,
+          'customerName': customerName,
+          'orderNumber': orderNumber,
+          'productName': productName,
+          'variantLabel': variantLabel,
+          'total': total,
+          'etaLabel': etaLabel,
+          'shippingAddress': shippingAddress,
+        },
+      );
+      if (res.status >= 400) {
+        return 'Email service returned ${res.status}: ${res.data}';
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Order confirmation email error: $e');
+      return e.toString();
+    }
+  }
+}

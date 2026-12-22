@@ -1,0 +1,641 @@
+import 'package:flutter/material.dart';
+import '../state/nshop_state.dart';
+import '../theme/nshop_theme.dart';
+import '../widgets/nshop_widgets.dart';
+import 'main_shell.dart';
+
+class NShopLoginScreen extends StatefulWidget {
+  const NShopLoginScreen({super.key});
+
+  @override
+  State<NShopLoginScreen> createState() => _NShopLoginScreenState();
+}
+
+class _NShopLoginScreenState extends State<NShopLoginScreen> {
+  bool _isSignUp = false;
+  bool _obscurePassword = true;
+  bool _googleLoading = false;
+  String? _errorMsg;
+
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController(text: 'maya@nshop.studio');
+  final _passwordCtrl = TextEditingController(text: 'nshop-member-26');
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submitAuth() {
+    final state = NShopScope.of(context);
+    final String? err;
+    if (_isSignUp) {
+      err = state.createAccount(
+        name: _nameCtrl.text,
+        email: _emailCtrl.text,
+        password: _passwordCtrl.text,
+      );
+    } else {
+      err = state.signIn(
+        email: _emailCtrl.text,
+        password: _passwordCtrl.text,
+      );
+    }
+
+    if (err != null) {
+      setState(() => _errorMsg = err);
+      return;
+    }
+
+    setState(() => _errorMsg = null);
+    _navigateHome(
+      _isSignUp
+          ? 'Welcome to NShop, ${state.userName}!'
+          : 'Signed in as ${state.userName}',
+    );
+  }
+
+  void _navigateHome(String message) {
+    showNShopToast(context, message, icon: Icons.check_circle_outline_rounded);
+    Future.delayed(const Duration(milliseconds: 220), () {
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        nshopRoute<void>(const NShopMainShell()),
+        (route) => false,
+      );
+    });
+  }
+
+  void _showForgotPasswordSheet() {
+    final resetEmailCtrl = TextEditingController(text: _emailCtrl.text);
+    final newPwCtrl = TextEditingController();
+    String? sheetError;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: NShopColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(NShopSpacing.radiusLg),
+        ),
+        side: BorderSide(
+          color: NShopColors.onSurface,
+          width: NShopSpacing.borderWidth,
+        ),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                NShopSpacing.pageMargin,
+                NShopSpacing.gutterLg,
+                NShopSpacing.pageMargin,
+                MediaQuery.viewInsetsOf(ctx).bottom + NShopSpacing.gutterXl,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Reset password', style: NShopTextStyles.headlineSm),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: NShopSpacing.gutterSm),
+                  Text('Account email', style: NShopTextStyles.labelMd),
+                  const SizedBox(height: NShopSpacing.gutterXs),
+                  TextField(
+                    controller: resetEmailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      hintText: 'maya@nshop.studio',
+                    ),
+                  ),
+                  const SizedBox(height: NShopSpacing.gutterMd),
+                  Text('New password', style: NShopTextStyles.labelMd),
+                  const SizedBox(height: NShopSpacing.gutterXs),
+                  TextField(
+                    controller: newPwCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      hintText: 'Minimum 6 characters',
+                    ),
+                  ),
+                  if (sheetError != null) ...[
+                    const SizedBox(height: NShopSpacing.gutterSm),
+                    Text(
+                      sheetError!,
+                      style: NShopTextStyles.bodySm.copyWith(
+                        color: NShopColors.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: NShopSpacing.gutterLg),
+                  NShopPrimaryButton(
+                    label: 'Update password',
+                    onTap: () {
+                      final err = NShopScope.of(context).resetPassword(
+                        email: resetEmailCtrl.text,
+                        newPassword: newPwCtrl.text,
+                      );
+                      if (err != null) {
+                        setSheetState(() => sheetError = err);
+                        return;
+                      }
+                      _emailCtrl.text = resetEmailCtrl.text.trim();
+                      _passwordCtrl.text = newPwCtrl.text;
+                      Navigator.pop(ctx);
+                      showNShopToast(
+                        context,
+                        'Password updated for ${_emailCtrl.text}',
+                        icon: Icons.lock_reset_rounded,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = NShopScope.of(context);
+    return Scaffold(
+      backgroundColor: NShopColors.surface,
+      body: SafeArea(
+        child: NShopResponsiveFrame(
+          maxWidth: 460,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              NShopSpacing.pageMargin,
+              NShopSpacing.gutterXl,
+              NShopSpacing.pageMargin,
+              NShopSpacing.gutterXl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Top Brand Header
+                NShopStaggerEntrance(
+                  index: 0,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(NShopSpacing.radius),
+                              border: Border.all(
+                                color: NShopColors.onSurface,
+                                width: NShopSpacing.borderWidth,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              'assets/images/nshop_logo.jpg',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterSm),
+                          Text('NShop', style: NShopTextStyles.headlineSm),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: NShopSpacing.gutterSm,
+                          vertical: NShopSpacing.gutterXs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: NShopColors.secondaryContainer,
+                          borderRadius:
+                              BorderRadius.circular(NShopSpacing.radiusFull),
+                          border: Border.all(color: NShopColors.secondary),
+                        ),
+                        child: Text(
+                          'DROP 04',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.section),
+
+                // Headline
+                NShopStaggerEntrance(
+                  index: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Curated essentials, ready to ship.',
+                        style: NShopTextStyles.displayLgMobile,
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterSm),
+                      Text(
+                        _isSignUp
+                            ? 'Create your NShop profile to unlock member drops, saved sizing, and live tracking.'
+                            : 'Sign in to access member drops, saved sizing, and live order tracking.',
+                        style: NShopTextStyles.bodyMd.copyWith(
+                          color: NShopColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Animated Mode Switcher
+                NShopStaggerEntrance(
+                  index: 2,
+                  child: Container(
+                    padding: const EdgeInsets.all(NShopSpacing.gutterXs),
+                    decoration: BoxDecoration(
+                      color: NShopColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                      border: Border.all(
+                        color: NShopColors.outlineVariant,
+                        width: NShopSpacing.borderWidth,
+                      ),
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final halfWidth = constraints.maxWidth / 2;
+                        return Stack(
+                          children: [
+                            AnimatedPositioned(
+                              duration: NShopMotion.surfaceEnter,
+                              curve: NShopMotion.easeStateChange,
+                              left: _isSignUp ? halfWidth : 0,
+                              top: 0,
+                              bottom: 0,
+                              width: halfWidth,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: NShopColors.surfaceContainerLowest,
+                                  borderRadius: BorderRadius.circular(
+                                      NShopSpacing.radiusSm),
+                                  border: Border.all(
+                                    color: NShopColors.onSurface,
+                                    width: NShopSpacing.borderWidth,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => setState(() {
+                                      _isSignUp = false;
+                                      _errorMsg = null;
+                                    }),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: NShopSpacing.gutterSm,
+                                      ),
+                                      child: Text(
+                                        'Sign in',
+                                        textAlign: TextAlign.center,
+                                        style: NShopTextStyles.labelLg.copyWith(
+                                          color: !_isSignUp
+                                              ? NShopColors.onSurface
+                                              : NShopColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => setState(() {
+                                      _isSignUp = true;
+                                      _errorMsg = null;
+                                      if (_emailCtrl.text ==
+                                          'maya@nshop.studio') {
+                                        _emailCtrl.clear();
+                                        _passwordCtrl.clear();
+                                      }
+                                    }),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: NShopSpacing.gutterSm,
+                                      ),
+                                      child: Text(
+                                        'Create account',
+                                        textAlign: TextAlign.center,
+                                        style: NShopTextStyles.labelLg.copyWith(
+                                          color: _isSignUp
+                                              ? NShopColors.onSurface
+                                              : NShopColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterLg),
+
+                // Inline Validation Banner
+                AnimatedSize(
+                  duration: NShopMotion.stateChange,
+                  child: _errorMsg != null
+                      ? Container(
+                          margin: const EdgeInsets.only(
+                              bottom: NShopSpacing.gutterMd),
+                          padding: const EdgeInsets.all(NShopSpacing.gutterMd),
+                          decoration: BoxDecoration(
+                            color: NShopColors.errorContainer,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.error,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                size: 18,
+                                color: NShopColors.onErrorContainer,
+                              ),
+                              const SizedBox(width: NShopSpacing.gutterSm),
+                              Expanded(
+                                child: Text(
+                                  _errorMsg!,
+                                  style: NShopTextStyles.bodySm.copyWith(
+                                    color: NShopColors.onErrorContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+
+                // Form
+                NShopStaggerEntrance(
+                  index: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AnimatedSize(
+                        duration: NShopMotion.surfaceEnter,
+                        curve: NShopMotion.easeDrawerSlide,
+                        child: _isSignUp
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                    bottom: NShopSpacing.gutterLg),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Full name',
+                                        style: NShopTextStyles.labelMd),
+                                    const SizedBox(
+                                        height: NShopSpacing.gutterXs),
+                                    TextField(
+                                      controller: _nameCtrl,
+                                      textCapitalization:
+                                          TextCapitalization.words,
+                                      style: NShopTextStyles.bodyMd,
+                                      decoration: const InputDecoration(
+                                        hintText: 'Alex Rivera',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+
+                      Text('Email', style: NShopTextStyles.labelMd),
+                      const SizedBox(height: NShopSpacing.gutterXs),
+                      TextField(
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        style: NShopTextStyles.bodyMd,
+                        decoration: const InputDecoration(
+                          hintText: 'maya@nshop.studio',
+                          prefixIcon: Icon(
+                            Icons.mail_outline_rounded,
+                            size: 20,
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: NShopSpacing.gutterLg),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Password', style: NShopTextStyles.labelMd),
+                          if (!_isSignUp)
+                            GestureDetector(
+                              onTap: _showForgotPasswordSheet,
+                              child: Text(
+                                'Forgot password?',
+                                style: NShopTextStyles.labelMd.copyWith(
+                                  color: NShopColors.primary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterXs),
+                      TextField(
+                        controller: _passwordCtrl,
+                        obscureText: _obscurePassword,
+                        onSubmitted: (_) => _submitAuth(),
+                        style: NShopTextStyles.bodyMd,
+                        decoration: InputDecoration(
+                          hintText: _isSignUp
+                              ? 'Minimum 6 characters'
+                              : 'Enter password',
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 20,
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 20,
+                              color: NShopColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: NShopSpacing.gutterLg),
+
+                      NShopPrimaryButton(
+                        label: _isSignUp
+                            ? 'Create NShop account'
+                            : 'Sign in to NShop',
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        onTap: _submitAuth,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Google Sign-In Only
+                NShopStaggerEntrance(
+                  index: 4,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                              child: Divider(color: NShopColors.outlineVariant)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: NShopSpacing.gutterMd),
+                            child: Text(
+                              'OR CONTINUE WITH',
+                              style: NShopTextStyles.labelSm.copyWith(
+                                color: NShopColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const Expanded(
+                              child: Divider(color: NShopColors.outlineVariant)),
+                        ],
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterMd),
+                      NShopPressScale(
+                        onTap: _googleLoading
+                            ? null
+                            : () async {
+                                setState(() {
+                                  _googleLoading = true;
+                                  _errorMsg = null;
+                                });
+                                final err = await state.signInWithGoogle();
+                                if (!mounted) return;
+                                setState(() => _googleLoading = false);
+                                if (err != null) {
+                                  setState(() => _errorMsg = err);
+                                  return;
+                                }
+                                if (state.isSignedIn) {
+                                  _navigateHome('Signed in with Google');
+                                }
+                              },
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NShopSpacing.gutterXl,
+                            vertical: NShopSpacing.gutterMd,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLowest,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.onSurface,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (_googleLoading)
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: NShopColors.primary,
+                                  ),
+                                )
+                              else
+                                const NShopGoogleLogo(size: 20),
+                              const SizedBox(width: NShopSpacing.gutterMd),
+                              Flexible(
+                                child: Text(
+                                  _googleLoading
+                                      ? 'Connecting to Google...'
+                                      : 'Continue with Google',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NShopTextStyles.labelLg,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterXl),
+                      const Divider(color: NShopColors.outlineVariant),
+                      const SizedBox(height: NShopSpacing.gutterMd),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'NShop Studio · San Francisco',
+                              overflow: TextOverflow.ellipsis,
+                              style: NShopTextStyles.bodySm,
+                            ),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterSm),
+                          Text(
+                            'v4.2',
+                            style: NShopTextStyles.labelSm.copyWith(
+                              color: NShopColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

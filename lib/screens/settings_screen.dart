@@ -1,0 +1,557 @@
+import 'package:flutter/material.dart';
+import '../state/nshop_state.dart';
+import '../theme/nshop_theme.dart';
+import '../widgets/nshop_widgets.dart';
+import 'bag_screen.dart';
+import 'login_screen.dart';
+import 'orders_screen.dart';
+import 'search_screen.dart';
+
+class NShopSettingsScreen extends StatelessWidget {
+  const NShopSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = NShopScope.of(context);
+    final activeOrder = state.orders.first;
+
+    return Column(
+      children: [
+        NShopTopBar(
+          title: 'Settings',
+          showNotifications: false,
+          onSearchTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NShopSearchScreen()),
+          ),
+          onBagTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NShopBagScreen()),
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Identity Block
+                NShopStaggerEntrance(
+                  index: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                    decoration: BoxDecoration(
+                      color: NShopColors.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                      border: Border.all(
+                        color: NShopColors.onSurface,
+                        width: NShopSpacing.borderWidth,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: NShopColors.onSurface,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            'assets/images/avatar_maya.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: NShopSpacing.gutterLg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      state.userName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: NShopTextStyles.headlineSm,
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: NShopSpacing.gutterSm,
+                                      vertical: NShopSpacing.gutterXs,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: NShopColors.primaryContainer,
+                                      borderRadius: BorderRadius.circular(
+                                          NShopSpacing.radiusFull),
+                                    ),
+                                    child: Text(
+                                      state.userTier,
+                                      style: NShopTextStyles.labelSm.copyWith(
+                                        color: NShopColors.onPrimaryContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterXs),
+                              Text(state.userEmail,
+                                  style: NShopTextStyles.bodySm),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Active Order Tracking Card
+                NShopStaggerEntrance(
+                  index: 1,
+                  child: Container(
+                    padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                    decoration: BoxDecoration(
+                      color: NShopColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                      border: Border.all(
+                        color: NShopColors.outlineVariant,
+                        width: NShopSpacing.borderWidth,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Order ${activeOrder.orderNumber}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: NShopTextStyles.titleMd,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'In transit · ${activeOrder.etaLabel}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: NShopTextStyles.bodySm,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: NShopSpacing.gutterSm),
+                            Text(
+                              '\$${activeOrder.total.toStringAsFixed(2)}',
+                              style: NShopTextStyles.monoMd,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        const Divider(color: NShopColors.outlineVariant),
+                        const SizedBox(height: NShopSpacing.gutterSm),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${activeOrder.productName} · ${activeOrder.variantLabel}',
+                                overflow: TextOverflow.ellipsis,
+                                style: NShopTextStyles.bodySm,
+                              ),
+                            ),
+                            const SizedBox(width: NShopSpacing.gutterSm),
+                            NShopPrimaryButton(
+                              label: 'Track order',
+                              expand: false,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: NShopSpacing.gutterLg,
+                                vertical: NShopSpacing.gutterSm,
+                              ),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const NShopOrdersScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Notifications Group
+                NShopStaggerEntrance(
+                  index: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'NOTIFICATIONS',
+                        style: NShopTextStyles.labelSm.copyWith(
+                          color: NShopColors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterSm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: NShopSpacing.gutterLg),
+                        decoration: BoxDecoration(
+                          color: NShopColors.surfaceContainerLowest,
+                          borderRadius:
+                              BorderRadius.circular(NShopSpacing.radius),
+                          border: Border.all(
+                            color: NShopColors.outlineVariant,
+                            width: NShopSpacing.borderWidth,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            _SwitchRow(
+                              title: 'Drop early access',
+                              subtitle:
+                                  'Alert 15 min before limited releases.',
+                              value: state.dropEarlyAccess,
+                              onChanged: state.toggleDropEarlyAccess,
+                            ),
+                            const Divider(
+                                height: 1, color: NShopColors.outlineVariant),
+                            _SwitchRow(
+                              title: 'Order SMS updates',
+                              value: state.orderSmsUpdates,
+                              onChanged: state.toggleOrderSmsUpdates,
+                            ),
+                            const Divider(
+                                height: 1, color: NShopColors.outlineVariant),
+                            _SwitchRow(
+                              title: 'Restock alerts',
+                              value: state.restockAlerts,
+                              onChanged: state.toggleRestockAlerts,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Account & Security Group
+                NShopStaggerEntrance(
+                  index: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ACCOUNT & CHECKOUT',
+                        style: NShopTextStyles.labelSm.copyWith(
+                          color: NShopColors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterSm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: NShopSpacing.gutterLg),
+                        decoration: BoxDecoration(
+                          color: NShopColors.surfaceContainerLowest,
+                          borderRadius:
+                              BorderRadius.circular(NShopSpacing.radius),
+                          border: Border.all(
+                            color: NShopColors.outlineVariant,
+                            width: NShopSpacing.borderWidth,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            _SwitchRow(
+                              title: 'Face ID sign-in',
+                              value: state.faceIdSignIn,
+                              onChanged: state.toggleFaceIdSignIn,
+                            ),
+                            const Divider(
+                                height: 1, color: NShopColors.outlineVariant),
+                            _ChevronRow(
+                              title: 'Payment method',
+                              subtitle: state.paymentSummary,
+                              isMonoSubtitle: true,
+                              onTap: () {
+                                final options = [
+                                  'Apple Pay ·••• 4242',
+                                  'Visa ·••• 4242',
+                                  'NShop Wallet · \$${state.walletBalance.toStringAsFixed(2)}',
+                                ];
+                                showModalBottomSheet<void>(
+                                  context: context,
+                                  backgroundColor: NShopColors.surface,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(NShopSpacing.radiusLg),
+                                    ),
+                                    side: BorderSide(
+                                      color: NShopColors.onSurface,
+                                      width: NShopSpacing.borderWidth,
+                                    ),
+                                  ),
+                                  builder: (ctx) => Padding(
+                                    padding: const EdgeInsets.all(
+                                        NShopSpacing.pageMargin),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text('Default payment',
+                                            style: NShopTextStyles.headlineSm),
+                                        const SizedBox(
+                                            height: NShopSpacing.gutterMd),
+                                        ...options.map((opt) => Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom:
+                                                      NShopSpacing.gutterSm),
+                                              child: NShopSecondaryButton(
+                                                label: opt,
+                                                onTap: () {
+                                                  state.updatePaymentSummary(
+                                                      opt);
+                                                  Navigator.pop(ctx);
+                                                },
+                                              ),
+                                            )),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Divider(
+                                height: 1, color: NShopColors.outlineVariant),
+                            _ChevronRow(
+                              title: 'Shipping address',
+                              subtitle: state.shortAddress,
+                              onTap: () {
+                                final nameCtrl =
+                                    TextEditingController(text: state.userName);
+                                final addrCtrl = TextEditingController(
+                                    text: state.shippingAddress);
+                                showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: NShopColors.surface,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(NShopSpacing.radiusLg),
+                                    ),
+                                    side: BorderSide(
+                                      color: NShopColors.onSurface,
+                                      width: NShopSpacing.borderWidth,
+                                    ),
+                                  ),
+                                  builder: (ctx) => Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      NShopSpacing.pageMargin,
+                                      NShopSpacing.gutterLg,
+                                      NShopSpacing.pageMargin,
+                                      MediaQuery.viewInsetsOf(ctx).bottom +
+                                          NShopSpacing.gutterXl,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text('Shipping address',
+                                            style: NShopTextStyles.headlineSm),
+                                        const SizedBox(
+                                            height: NShopSpacing.gutterMd),
+                                        TextField(
+                                          controller: nameCtrl,
+                                          decoration: const InputDecoration(
+                                              labelText: 'Recipient'),
+                                        ),
+                                        const SizedBox(
+                                            height: NShopSpacing.gutterMd),
+                                        TextField(
+                                          controller: addrCtrl,
+                                          maxLines: 2,
+                                          decoration: const InputDecoration(
+                                              labelText: 'Address'),
+                                        ),
+                                        const SizedBox(
+                                            height: NShopSpacing.gutterLg),
+                                        NShopPrimaryButton(
+                                          label: 'Save address',
+                                          onTap: () {
+                                            state.updateShippingAddress(
+                                              name: nameCtrl.text,
+                                              fullAddress: addrCtrl.text,
+                                            );
+                                            Navigator.pop(ctx);
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Sign Out
+                NShopPressScale(
+                  onTap: () {
+                    state.signOut();
+                    Navigator.of(context).pushAndRemoveUntil(
+                      nshopRoute<void>(const NShopLoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NShopSpacing.gutterXl,
+                      vertical: NShopSpacing.gutterMd,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NShopColors.errorContainer,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                      border: Border.all(
+                        color: NShopColors.error,
+                        width: NShopSpacing.borderWidth,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          size: 18,
+                          color: NShopColors.onErrorContainer,
+                        ),
+                        const SizedBox(width: NShopSpacing.gutterSm),
+                        Text(
+                          'Sign out of NShop',
+                          style: NShopTextStyles.labelLg.copyWith(
+                            color: NShopColors.onErrorContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: NShopSpacing.gutterMd),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: NShopTextStyles.bodyMd),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle!, style: NShopTextStyles.bodySm),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: NShopSpacing.gutterLg),
+          NShopSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChevronRow extends StatelessWidget {
+  const _ChevronRow({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.isMonoSubtitle = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool isMonoSubtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: NShopSpacing.gutterMd),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: NShopTextStyles.bodyMd),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: isMonoSubtitle
+                        ? NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          )
+                        : NShopTextStyles.bodySm,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: NShopColors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
