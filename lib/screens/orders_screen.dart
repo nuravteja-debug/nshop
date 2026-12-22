@@ -131,7 +131,10 @@ class _ActiveOrderCard extends StatelessWidget {
                       'Order ${order.orderNumber}',
                       style: NShopTextStyles.headlineSm,
                     ),
-                    Text(order.etaLabel, style: NShopTextStyles.bodySm),
+                    Text(
+                      '${order.etaLabel} · Paid via ${order.paymentMethod}',
+                      style: NShopTextStyles.bodySm,
+                    ),
                   ],
                 ),
               ),

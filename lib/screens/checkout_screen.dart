@@ -585,9 +585,15 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                       );
                       return;
                     }
+                    final paymentLabel = switch (_paymentMethod) {
+                      _PaymentMethod.card => 'Credit / Debit Card',
+                      _PaymentMethod.applePay => 'Apple Pay',
+                      _PaymentMethod.wallet => 'NShop Wallet & UPI',
+                    };
                     final orderNum = state.placeOrder(
                       shippingFee: _shippingFee,
                       payWithWallet: payWallet,
+                      paymentMethod: paymentLabel,
                     );
                     setState(() {
                       _confirmedOrderNumber = orderNum;

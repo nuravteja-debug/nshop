@@ -820,7 +820,7 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${o.productName} · ${o.variantLabel}',
+                                      '${o.productName} · ${o.variantLabel} · Paid via ${o.paymentMethod}',
                                       style: NShopTextStyles.bodyMd,
                                     ),
                                     const SizedBox(height: 4),
@@ -851,9 +851,19 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                                           selected: active,
                                           selectedColor:
                                               NShopColors.primaryContainer,
-                                          onSelected: (_) =>
-                                              state.updateOrderStatus(
-                                                  o.orderNumber, st),
+                                          onSelected: (_) {
+                                            state.updateOrderStatus(
+                                                o.orderNumber, st);
+                                            showNShopToast(
+                                              context,
+                                              st == 'DELIVERED'
+                                                  ? 'Order ${o.orderNumber} DELIVERED · Mail sent to ${rec.customerEmail}'
+                                                  : 'Order ${o.orderNumber} updated to $st',
+                                              icon: st == 'DELIVERED'
+                                                  ? Icons.mark_email_read_outlined
+                                                  : Icons.local_shipping_outlined,
+                                            );
+                                          },
                                         );
                                       }).toList(),
                                     ),

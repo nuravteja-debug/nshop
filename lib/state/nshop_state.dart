@@ -802,6 +802,7 @@ class NShopState extends ChangeNotifier {
   String placeOrder({
     required double shippingFee,
     bool payWithWallet = false,
+    String paymentMethod = 'Card',
   }) {
     final totalPaid = bagTotal + shippingFee;
     if (payWithWallet && walletBalance >= totalPaid) {
@@ -824,6 +825,7 @@ class NShopState extends ChangeNotifier {
           imageAsset: first.product.imageAsset,
           productId: first.product.id,
           isActive: true,
+          paymentMethod: paymentMethod,
           timeline: const [
             OrderTimelineStep(
               label: 'Order confirmed',
@@ -831,12 +833,12 @@ class NShopState extends ChangeNotifier {
               isActive: true,
             ),
             OrderTimelineStep(
-              label: 'Regulated at SF Studio',
+              label: 'Packing at Horology Atelier',
               dateLabel: 'Pending',
               isPending: true,
             ),
             OrderTimelineStep(
-              label: 'Out with Express Courier',
+              label: 'Shipped via Express Courier',
               dateLabel: 'Pending',
               isPending: true,
             ),
@@ -883,6 +885,8 @@ class NShopState extends ChangeNotifier {
         total: totalPaid,
         etaLabel: shippingFee > 0 ? 'Arriving Today' : 'Arriving in 2 Days',
         shippingAddress: shippingAddress,
+        paymentMethod: paymentMethod,
+        status: 'CONFIRMED',
       );
     }
     _bagItems.clear();
@@ -1024,41 +1028,131 @@ class NShopState extends ChangeNotifier {
   double get adminTotalRevenue =>
       adminAllOrders.fold<double>(0, (sum, r) => sum + r.order.total);
 
+  List<OrderTimelineStep> _buildTimelineForStatus(String status) {
+    final s = status.toUpperCase();
+    final stepIdx = switch (s) {
+      'PACKING' => 1,
+      'SHIPPED' => 2,
+      'DELIVERED' => 3,
+      _ => 0,
+    };
+    return [
+      OrderTimelineStep(
+        label: 'Order confirmed',
+        dateLabel: 'Done',
+        isActive: stepIdx == 0,
+      ),
+      OrderTimelineStep(
+        label: 'Packing at Horology Atelier',
+        dateLabel: stepIdx >= 1 ? 'Done' : 'Pending',
+        isActive: stepIdx == 1,
+        isPending: stepIdx < 1,
+      ),
+      OrderTimelineStep(
+        label: 'Shipped via Express Courier',
+        dateLabel: stepIdx >= 2 ? 'In transit' : 'Pending',
+        isActive: stepIdx == 2,
+        isPending: stepIdx < 2,
+      ),
+      OrderTimelineStep(
+        label: 'Delivered',
+        dateLabel: stepIdx >= 3 ? 'Delivered' : 'Est. 2 days',
+        isActive: stepIdx == 3,
+        isPending: stepIdx < 3,
+      ),
+    ];
+  }
+
+  String _etaForStatus(String status, String fallback) {
+    return switch (status.toUpperCase()) {
+      'PACKING' => 'Packing at Atelier',
+      'SHIPPED' => 'Shipped · Express Courier',
+      'DELIVERED' => 'Delivered',
+      _ => fallback,
+    };
+  }
+
   void updateOrderStatus(String orderNumber, String newStatus) {
+    final normalized = newStatus.toUpperCase();
+    final timeline = _buildTimelineForStatus(normalized);
+    OrderRecord? updatedOrder;
+    String targetEmail = userEmail;
+    String targetName = userName;
+    String targetAddress = shippingAddress;
+
     for (var i = 0; i < _orders.length; i++) {
       if (_orders[i].orderNumber == orderNumber) {
         final old = _orders[i];
-        _orders[i] = OrderRecord(
+        updatedOrder = OrderRecord(
           orderNumber: old.orderNumber,
-          statusLabel: newStatus,
-          etaLabel: newStatus == 'DELIVERED' ? 'Delivered' : old.etaLabel,
+          statusLabel: normalized,
+          etaLabel: _etaForStatus(normalized, old.etaLabel),
           total: old.total,
           productName: old.productName,
           variantLabel: old.variantLabel,
           imageAsset: old.imageAsset,
           productId: old.productId,
-          isActive: newStatus != 'DELIVERED',
-          timeline: old.timeline,
+          isActive: normalized != 'DELIVERED',
+          paymentMethod: old.paymentMethod,
+          timeline: timeline,
         );
+        _orders[i] = updatedOrder;
       }
     }
     for (final a in _accounts.values) {
       for (var i = 0; i < a.orders.length; i++) {
         if (a.orders[i].orderNumber == orderNumber) {
           final old = a.orders[i];
-          a.orders[i] = OrderRecord(
+          updatedOrder ??= OrderRecord(
             orderNumber: old.orderNumber,
-            statusLabel: newStatus,
-            etaLabel: newStatus == 'DELIVERED' ? 'Delivered' : old.etaLabel,
+            statusLabel: normalized,
+            etaLabel: _etaForStatus(normalized, old.etaLabel),
             total: old.total,
             productName: old.productName,
             variantLabel: old.variantLabel,
             imageAsset: old.imageAsset,
             productId: old.productId,
-            isActive: newStatus != 'DELIVERED',
-            timeline: old.timeline,
+            isActive: normalized != 'DELIVERED',
+            paymentMethod: old.paymentMethod,
+            timeline: timeline,
           );
+          a.orders[i] = updatedOrder;
+          targetEmail = a.email;
+          targetName = a.name;
+          targetAddress = a.shippingAddress;
         }
+      }
+    }
+
+    if (updatedOrder != null) {
+      notifications.insert(
+        0,
+        AppNotification(
+          id: 'status-$orderNumber-${DateTime.now().millisecondsSinceEpoch}',
+          title: 'Order $orderNumber: $normalized',
+          body: normalized == 'DELIVERED'
+              ? '${updatedOrder.productName} has been delivered.'
+              : '${updatedOrder.productName} status updated to $normalized.',
+          timeAgo: 'Just now',
+          icon: normalized == 'DELIVERED'
+              ? Icons.verified_outlined
+              : Icons.local_shipping_outlined,
+          tone: NotificationTone.primary,
+        ),
+      );
+      if (normalized == 'DELIVERED' && targetEmail.isNotEmpty) {
+        NShopSupabaseService.sendOrderConfirmationEmail(
+          to: targetEmail,
+          customerName: targetName,
+          orderNumber: updatedOrder.orderNumber,
+          productName: updatedOrder.productName,
+          variantLabel: updatedOrder.variantLabel,
+          total: updatedOrder.total,
+          etaLabel: 'Delivered',
+          shippingAddress: targetAddress,
+          paymentMethod: updatedOrder.paymentMethod,
+          status: 'DELIVERED',
+        );
       }
     }
     notifyListeners();

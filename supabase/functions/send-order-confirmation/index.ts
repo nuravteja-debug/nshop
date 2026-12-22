@@ -15,6 +15,8 @@ interface OrderEmailPayload {
   total: number;
   etaLabel: string;
   shippingAddress: string;
+  paymentMethod?: string;
+  status?: string;
 }
 
 function formatInr(amount: number): string {
@@ -43,29 +45,43 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const isDelivered = (body.status ?? "").toUpperCase() === "DELIVERED";
     const formattedTotal = formatInr(Number(body.total ?? 0));
+    const paymentMethod = body.paymentMethod || "Card";
+    const badgeText = isDelivered ? `DELIVERED · ${body.orderNumber}` : `ORDER ${body.orderNumber}`;
+    const heading = isDelivered
+      ? `Delivered, ${body.customerName || "Member"}.`
+      : `Payment confirmed, ${body.customerName || "Member"}.`;
+    const intro = isDelivered
+      ? "Your NShop Horology Edition 01 timepiece has been delivered. Thank you for collecting with us."
+      : "Your Edition 01 timepiece is being prepared and inspected at our NShop Horology atelier.";
+
     const html = `
       <div style="background:#FBF9F6;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1B1C1A;">
         <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1.5px solid #1B1C1A;border-radius:4px;padding:28px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #C0C8C3;padding-bottom:16px;margin-bottom:24px;">
             <span style="font-size:20px;font-weight:700;color:#002B1E;">NShop Horology</span>
-            <span style="font-family:monospace;font-size:12px;font-weight:600;color:#A73918;background:#FFDBD1;padding:4px 10px;border-radius:999px;">ORDER ${body.orderNumber}</span>
+            <span style="font-family:monospace;font-size:12px;font-weight:600;color:${isDelivered ? "#002B1E" : "#A73918"};background:${isDelivered ? "#BBEDD6" : "#FFDBD1"};padding:4px 10px;border-radius:999px;">${badgeText}</span>
           </div>
-          <h1 style="font-size:24px;margin:0 0 8px 0;color:#1B1C1A;">Payment confirmed, ${body.customerName || "Member"}.</h1>
+          <h1 style="font-size:24px;margin:0 0 8px 0;color:#1B1C1A;">${heading}</h1>
           <p style="font-size:14px;line-height:1.5;color:#414944;margin:0 0 24px 0;">
-            Your Edition 01 timepiece is being prepared and inspected at our NShop Horology atelier.
+            ${intro}
           </p>
           <div style="background:#F5F3F0;border:1.5px solid #C0C8C3;border-radius:4px;padding:16px;margin-bottom:20px;">
-            <div style="font-size:12px;font-family:monospace;color:#414944;margin-bottom:6px;">TIMEPIECE SUMMARY</div>
+            <div style="font-size:12px;font-family:monospace;color:#414944;margin-bottom:6px;">PRODUCT DETAILS</div>
             <div style="font-size:16px;font-weight:600;color:#1B1C1A;">${body.productName}</div>
             <div style="font-size:13px;color:#414944;margin-bottom:12px;">${body.variantLabel}</div>
-            <div style="border-top:1px solid #C0C8C3;padding-top:10px;display:flex;justify-content:space-between;">
+            <div style="border-top:1px solid #C0C8C3;padding-top:10px;display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:13px;color:#414944;">Payment method</span>
+              <strong style="font-family:monospace;font-size:13px;color:#1B1C1A;">${paymentMethod}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
               <span style="font-size:14px;color:#414944;">Total paid</span>
               <strong style="font-family:monospace;font-size:16px;color:#002B1E;">${formattedTotal}</strong>
             </div>
           </div>
           <div style="font-size:13px;color:#414944;line-height:1.5;">
-            <div><strong>Delivery:</strong> ${body.etaLabel}</div>
+            <div><strong>Delivery status:</strong> ${isDelivered ? "Delivered" : body.etaLabel}</div>
             <div><strong>Shipping to:</strong> ${body.shippingAddress}</div>
           </div>
         </div>
@@ -81,7 +97,9 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: "NShop Horology <nshop-hi@aurosphere.automindiq.tech>",
         to: [body.to],
-        subject: `NShop Horology Order ${body.orderNumber} Confirmed`,
+        subject: isDelivered
+          ? `NShop Horology Order ${body.orderNumber} Delivered`
+          : `NShop Horology Order ${body.orderNumber} Confirmed`,
         html,
       }),
     });

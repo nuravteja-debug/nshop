@@ -253,8 +253,8 @@ class NShopSupabaseService {
     }
   }
 
-  /// Sends an order confirmation email via the `send-order-confirmation`
-  /// Supabase Edge Function (backed by Resend).
+  /// Sends an order confirmation or delivery email via the
+  /// `send-order-confirmation` Supabase Edge Function (backed by Resend).
   static Future<String?> sendOrderConfirmationEmail({
     required String to,
     required String customerName,
@@ -264,6 +264,8 @@ class NShopSupabaseService {
     required double total,
     required String etaLabel,
     required String shippingAddress,
+    String paymentMethod = 'Card',
+    String status = 'CONFIRMED',
   }) async {
     final c = client;
     if (c == null) return 'Supabase is not initialized.';
@@ -279,6 +281,8 @@ class NShopSupabaseService {
           'total': total,
           'etaLabel': etaLabel,
           'shippingAddress': shippingAddress,
+          'paymentMethod': paymentMethod,
+          'status': status,
         },
       );
       if (res.status >= 400) {

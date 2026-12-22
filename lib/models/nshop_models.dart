@@ -97,6 +97,7 @@ class OrderRecord {
     required this.imageAsset,
     required this.productId,
     required this.isActive,
+    this.paymentMethod = 'Card',
     this.timeline = const [],
   });
 
@@ -109,6 +110,7 @@ class OrderRecord {
   final String imageAsset;
   final String productId;
   final bool isActive;
+  final String paymentMethod;
   final List<OrderTimelineStep> timeline;
 }
 
