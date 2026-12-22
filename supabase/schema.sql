@@ -1,4 +1,4 @@
--- NShop Supabase Schema & Seed Data
+-- NShop Horology Supabase Schema & 10-Watch Seed Data
 -- Run this in your Supabase SQL Editor to enable live database & auth sync.
 
 create extension if not exists "pgcrypto";
@@ -8,6 +8,8 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null,
+  phone_number text not null default '',
+  city text not null default '',
   tier text not null default 'TIER 1',
   shipping_address text not null default '742 Valencia St, Apt 4B, San Francisco, CA 94110',
   payment_summary text not null default 'Apple Pay ·••• 4242',
@@ -21,7 +23,7 @@ create policy "Users can view own profile" on public.profiles
 create policy "Users can upsert own profile" on public.profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
 
--- 2. Products
+-- 2. Products (10 NShop Horology Watches)
 create table if not exists public.products (
   id text primary key,
   sku text not null,
@@ -44,44 +46,23 @@ alter table public.products enable row level security;
 create policy "Products are publicly readable" on public.products
   for select using (true);
 
+delete from public.products;
+
 insert into public.products (
   id, sku, name, subtitle, category, default_colorway, price, rating,
   review_count, image_asset, stock_label, is_low_stock, sizes,
   materials_description, shipping_description
 ) values
-  (
-    'runner-01', 'NS-RUN-01', 'Runner 01',
-    'Suede & ballistic mesh trail runner', 'footwear', 'Forest / Cream',
-    185.00, 4.9, 142, 'assets/images/product_sneaker_forest.jpg',
-    'IN STOCK', false, array['US 8','US 8.5','US 9','US 9.5','US 10','US 11'],
-    'Water-repellent Italian suede overlays paired with breathable ripstop mesh and a dual-density Vibram outsole.',
-    'Complimentary 2-day express courier on orders over $150. Free 30-day returns in original packaging.'
-  ),
-  (
-    'studio-anc', 'NS-AUD-02', 'Studio ANC',
-    'Wireless active noise-canceling headphones', 'audio', 'Matte Olive',
-    290.00, 4.8, 98, 'assets/images/product_headphones_olive.jpg',
-    'IN STOCK', false, array['One Size'],
-    'Anodized aluminum yokes, memory-foam lambskin earpads, and custom 40mm beryllium drivers with 42-hour battery life.',
-    'Complimentary 2-day express courier on orders over $150. Includes molded felt travel case.'
-  ),
-  (
-    'field-shell', 'NS-OUT-03', 'Field Shell',
-    '3-layer seam-sealed technical jacket', 'outerwear', 'Terracotta',
-    240.00, 4.9, 64, 'assets/images/product_jacket_terracotta.jpg',
-    'LOW STOCK · M', true, array['XS','S','M','L','XL'],
-    'Japanese 3-layer recycled nylon ripstop with 20,000mm waterproof membrane and matte AquaGuard zippers.',
-    'Complimentary 2-day express courier on orders over $150. Free 30-day returns in original packaging.'
-  ),
-  (
-    'chrono-38', 'NS-TIM-04', 'Chrono 38',
-    '38mm brushed steel field chronograph', 'carry', 'Brushed Steel',
-    320.00, 4.9, 51, 'assets/images/product_watch_steel.jpg',
-    'IN STOCK', false, array['38mm'],
-    '316L brushed stainless steel case, anti-reflective sapphire crystal, and Swiss-regulated quartz movement.',
-    'Complimentary 2-day express courier with insured signature delivery.'
-  )
-on conflict (id) do nothing;
+  ('chrono-38', 'NH-CHR-01', 'Chrono 38', '38mm brushed steel field chronograph', 'chronograph', 'Brushed Steel', 320.00, 4.9, 142, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['38mm','40mm'], '316L brushed stainless steel case, sapphire crystal, and Swiss-regulated quartz chronograph movement.', 'Insured 2-day express courier with signature delivery.'),
+  ('meridian-40', 'NH-AUT-02', 'Meridian 40', '40mm automatic GMT exhibition caseback', 'automatic', 'Forest Dial', 480.00, 4.9, 98, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['40mm','42mm'], 'Miyota 9075 true-GMT automatic movement with 42-hour power reserve and anti-reflective sapphire.', 'Insured 2-day express courier with signature delivery.'),
+  ('apex-field-36', 'NH-FLD-03', 'Apex Field 36', '36mm bead-blasted titanium field watch', 'field', 'Titanium Matte', 265.00, 4.8, 114, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['36mm','38mm'], 'Grade 2 titanium case, Super-LumiNova BGW9 indices, and 100m water resistance.', 'Complimentary 2-day express courier.'),
+  ('solstice-dress', 'NH-DRS-04', 'Solstice 37', '37mm ultra-thin dress timepiece', 'dress', 'Warm Cream', 390.00, 4.9, 76, 'assets/images/product_watch_steel.jpg', 'LOW STOCK · 37MM', true, array['37mm','39mm'], '7.2mm slim profile steel case, Italian calfskin strap, and domed sapphire crystal.', 'Insured 2-day express courier with presentation box.'),
+  ('atelier-chrono', 'NH-CHR-05', 'Atelier Chrono', '39mm bicompax tachymeter chronograph', 'chronograph', 'Obsidian Dial', 450.00, 4.9, 64, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['39mm','41mm'], 'Column-wheel meca-quartz chronograph with recessed sub-dials and solid steel bracelet.', 'Insured 2-day express courier with signature delivery.'),
+  ('valencia-auto', 'NH-AUT-06', 'Valencia Auto', '39mm textured dial automatic', 'automatic', 'Emerald Sunburst', 520.00, 5.0, 53, 'assets/images/product_watch_steel.jpg', 'LIMITED · 50 PCS', true, array['39mm'], '28,800 vph automatic caliber, sunburst emerald dial, and quick-release steel links.', 'Insured 2-day express courier with presentation box.'),
+  ('scout-gmt-38', 'NH-FLD-07', 'Scout 38', '38mm 24-hour bezel expedition watch', 'field', 'Slate Steel', 310.00, 4.8, 89, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['38mm','40mm'], 'Screw-down crown, 200m water resistance, and woven nylon + steel strap kit.', 'Complimentary 2-day express courier.'),
+  ('monolith-36', 'NH-DRS-08', 'Monolith 36', '36mm integrated bracelet dress watch', 'dress', 'Satin Silver', 410.00, 4.9, 47, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['36mm','38mm'], 'Chamfered integrated steel bracelet, applied baton markers, and butterfly clasp.', 'Insured 2-day express courier with presentation box.'),
+  ('nordic-chrono', 'NH-CHR-09', 'Nordic 41', '41mm panda dial racing chronograph', 'chronograph', 'Cream / Ink', 435.00, 4.9, 71, 'assets/images/product_watch_steel.jpg', 'IN STOCK', false, array['41mm'], 'High-contrast cream panda dial with terracotta sweep hand and perforated leather strap.', 'Insured 2-day express courier with signature delivery.'),
+  ('horizon-auto', 'NH-AUT-10', 'Horizon 40', '40mm power-reserve automatic', 'automatic', 'Brushed Steel', 560.00, 5.0, 39, 'assets/images/product_watch_steel.jpg', 'EDITION 01', false, array['40mm','42mm'], '48-hour power reserve indicator, blued steel hands, and double-domed sapphire.', 'Insured 2-day express courier with presentation box.');
 
 -- 3. Wishlists
 create table if not exists public.wishlists (
