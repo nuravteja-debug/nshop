@@ -346,13 +346,11 @@ class NShopSettingsScreen extends StatelessWidget {
                                 height: 1, color: NShopColors.outlineVariant),
                             _ChevronRow(
                               title: 'Payment method',
-                              subtitle: state.paymentSummary,
+                              subtitle: 'Razorpay · UPI, Cards & Netbanking',
                               isMonoSubtitle: true,
                               onTap: () {
                                 final options = [
-                                  'Apple Pay ·••• 4242',
-                                  'Visa ·••• 4242',
-                                  'NShop Wallet · ${formatInr(state.walletBalance)}',
+                                  'Razorpay · UPI, Cards & Netbanking',
                                 ];
                                 showModalBottomSheet<void>(
                                   context: context,

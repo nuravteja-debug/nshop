@@ -5,8 +5,6 @@ import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'orders_screen.dart';
 
-enum _PaymentMethod { razorpay, card, applePay, wallet }
-
 class NShopCheckoutScreen extends StatefulWidget {
   const NShopCheckoutScreen({super.key});
 
@@ -16,21 +14,14 @@ class NShopCheckoutScreen extends StatefulWidget {
 
 class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
   double _shippingFee = 0;
-  _PaymentMethod _paymentMethod = _PaymentMethod.razorpay;
   bool _confirmed = false;
   bool _razorpayLoading = false;
   String _confirmedOrderNumber = '#NS-4093';
 
-  final _cardNumberCtrl = TextEditingController();
-  final _expiryCtrl = TextEditingController();
-  final _cvcCtrl = TextEditingController();
   final _razorpayKeyCtrl = TextEditingController();
 
   @override
   void dispose() {
-    _cardNumberCtrl.dispose();
-    _expiryCtrl.dispose();
-    _cvcCtrl.dispose();
     _razorpayKeyCtrl.dispose();
     super.dispose();
   }
@@ -329,246 +320,93 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
 
                           const SizedBox(height: NShopSpacing.gutterXl),
 
-                          // Payment Method Switcher
+                          // Razorpay Only Payment Method
                           NShopStaggerEntrance(
                             index: 2,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'PAYMENT METHOD',
+                                  'PAYMENT METHOD · RAZORPAY',
                                   style: NShopTextStyles.labelSm.copyWith(
                                     color: NShopColors.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: NShopSpacing.gutterMd),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _PaymentTab(
-                                        icon: Icons.bolt_rounded,
-                                        label: 'Razorpay',
-                                        selected: _paymentMethod ==
-                                            _PaymentMethod.razorpay,
-                                        onTap: () => setState(() =>
-                                            _paymentMethod =
-                                                _PaymentMethod.razorpay),
-                                      ),
+                                Container(
+                                  padding: const EdgeInsets.all(
+                                      NShopSpacing.gutterLg),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radius),
+                                    border: Border.all(
+                                      color: NShopColors.primary,
+                                      width: NShopSpacing.borderWidth,
                                     ),
-                                    const SizedBox(
-                                        width: NShopSpacing.gutterSm),
-                                    Expanded(
-                                      child: _PaymentTab(
-                                        icon: Icons.credit_card_rounded,
-                                        label: 'Card',
-                                        selected: _paymentMethod ==
-                                            _PaymentMethod.card,
-                                        onTap: () => setState(() =>
-                                            _paymentMethod =
-                                                _PaymentMethod.card),
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                        width: NShopSpacing.gutterSm),
-                                    Expanded(
-                                      child: _PaymentTab(
-                                        icon: Icons.phone_iphone_rounded,
-                                        label: 'Apple Pay',
-                                        selected: _paymentMethod ==
-                                            _PaymentMethod.applePay,
-                                        onTap: () => setState(() =>
-                                            _paymentMethod =
-                                                _PaymentMethod.applePay),
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                        width: NShopSpacing.gutterSm),
-                                    Expanded(
-                                      child: _PaymentTab(
-                                        icon: Icons
-                                            .account_balance_wallet_outlined,
-                                        label: 'Wallet',
-                                        selected: _paymentMethod ==
-                                            _PaymentMethod.wallet,
-                                        onTap: () => setState(() =>
-                                            _paymentMethod =
-                                                _PaymentMethod.wallet),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: NShopSpacing.gutterMd),
-                                if (_paymentMethod == _PaymentMethod.razorpay)
-                                  Container(
-                                    padding: const EdgeInsets.all(
-                                        NShopSpacing.gutterLg),
-                                    decoration: BoxDecoration(
-                                      color: NShopColors.surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(
-                                          NShopSpacing.radius),
-                                      border: Border.all(
-                                        color: NShopColors.primary,
-                                        width: NShopSpacing.borderWidth,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.verified_user_outlined,
-                                              size: 20,
-                                              color: NShopColors.primary,
-                                            ),
-                                            const SizedBox(
-                                                width: NShopSpacing.gutterSm),
-                                            Expanded(
-                                              child: Text(
-                                                'Razorpay · UPI, Cards & Netbanking',
-                                                style: NShopTextStyles.titleMd,
-                                              ),
-                                            ),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 3,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: NShopColors
-                                                    .primaryContainer,
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        NShopSpacing
-                                                            .radiusFull),
-                                              ),
-                                              child: Text(
-                                                'INR ₹',
-                                                style: NShopTextStyles.labelSm
-                                                    .copyWith(
-                                                  color: NShopColors
-                                                      .onPrimaryContainer,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(
-                                            height: NShopSpacing.gutterXs),
-                                        Text(
-                                          'Opens Razorpay Checkout securely using your Supabase Razorpay API keys.',
-                                          style: NShopTextStyles.bodySm,
-                                        ),
-                                        const SizedBox(
-                                            height: NShopSpacing.gutterMd),
-                                        TextField(
-                                          controller: _razorpayKeyCtrl,
-                                          style: NShopTextStyles.monoMd,
-                                          decoration: const InputDecoration(
-                                            labelText:
-                                                'Razorpay Key ID (optional if set in Supabase)',
-                                            hintText: 'rzp_test_...',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                else if (_paymentMethod == _PaymentMethod.card)
-                                  Container(
-                                    padding: const EdgeInsets.all(
-                                        NShopSpacing.gutterLg),
-                                    decoration: BoxDecoration(
-                                      color: NShopColors.surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(
-                                          NShopSpacing.radius),
-                                      border: Border.all(
-                                        color: NShopColors.outlineVariant,
-                                        width: NShopSpacing.borderWidth,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Card number',
-                                            style: NShopTextStyles.labelMd),
-                                        const SizedBox(
-                                            height: NShopSpacing.gutterXs),
-                                        TextField(
-                                          controller: _cardNumberCtrl,
-                                          style: NShopTextStyles.monoMd,
-                                          decoration: const InputDecoration(
-                                            hintText: '0000 0000 0000 0000',
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                            height: NShopSpacing.gutterMd),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text('Expiry',
-                                                      style: NShopTextStyles
-                                                          .labelMd),
-                                                  const SizedBox(
-                                                      height:
-                                                          NShopSpacing.gutterXs),
-                                                  TextField(
-                                                    controller: _expiryCtrl,
-                                                    style:
-                                                        NShopTextStyles.monoMd,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                                width: NShopSpacing.gutterMd),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text('CVC',
-                                                      style: NShopTextStyles
-                                                          .labelMd),
-                                                  const SizedBox(
-                                                      height:
-                                                          NShopSpacing.gutterXs),
-                                                  TextField(
-                                                    controller: _cvcCtrl,
-                                                    style:
-                                                        NShopTextStyles.monoMd,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                else if (_paymentMethod ==
-                                    _PaymentMethod.applePay)
-                                  _AltPaymentCard(
-                                    icon: Icons.face_rounded,
-                                    title: 'Apple Pay',
-                                    subtitle: 'Express checkout on supported devices',
-                                    badge: 'READY',
-                                  )
-                                else
-                                  _AltPaymentCard(
-                                    icon: Icons.qr_code_2_rounded,
-                                    title: 'NShop Wallet & UPI',
-                                    subtitle:
-                                        'Balance: ${formatInr(state.walletBalance)}',
-                                    badge: 'INSTANT',
-                                    iconColor: NShopColors.primary,
                                   ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.verified_user_outlined,
+                                            size: 20,
+                                            color: NShopColors.primary,
+                                          ),
+                                          const SizedBox(
+                                              width: NShopSpacing.gutterSm),
+                                          Expanded(
+                                            child: Text(
+                                              'Razorpay · UPI, Cards & Netbanking',
+                                              style: NShopTextStyles.titleMd,
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  NShopColors.primaryContainer,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      NShopSpacing.radiusFull),
+                                            ),
+                                            child: Text(
+                                              'INR ₹',
+                                              style: NShopTextStyles.labelSm
+                                                  .copyWith(
+                                                color: NShopColors
+                                                    .onPrimaryContainer,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(
+                                          height: NShopSpacing.gutterXs),
+                                      Text(
+                                        'Pay securely via Razorpay using UPI, Credit/Debit Cards, or Netbanking.',
+                                        style: NShopTextStyles.bodySm,
+                                      ),
+                                      const SizedBox(
+                                          height: NShopSpacing.gutterMd),
+                                      TextField(
+                                        controller: _razorpayKeyCtrl,
+                                        style: NShopTextStyles.monoMd,
+                                        decoration: const InputDecoration(
+                                          labelText:
+                                              'Razorpay Key ID (optional if set in Supabase)',
+                                          hintText: 'rzp_test_...',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -669,66 +507,37 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                 child: NShopPrimaryButton(
                   label: _razorpayLoading
                       ? 'Opening Razorpay...'
-                      : 'Pay ${formatInr(totalDue)}',
+                      : 'Pay ${formatInr(totalDue)} with Razorpay',
                   leadingIcon: Icons.lock_outline_rounded,
                   onTap: _razorpayLoading
                       ? () {}
                       : () async {
-                          if (_paymentMethod == _PaymentMethod.razorpay) {
-                            setState(() => _razorpayLoading = true);
-                            final res =
-                                await NShopRazorpayService.payWithRazorpay(
-                              amountInr: totalDue,
-                              description:
-                                  'NShop Horology · ${state.bagCount} timepiece(s)',
-                              customerName: state.userName,
-                              customerEmail: state.userEmail,
-                              customerPhone: state.phoneNumber,
-                              overrideKeyId: _razorpayKeyCtrl.text,
-                            );
-                            if (!context.mounted) return;
-                            setState(() => _razorpayLoading = false);
-                            if (!res.success) {
-                              showNShopToast(
-                                context,
-                                res.error ?? 'Razorpay payment failed.',
-                                icon: Icons.error_outline_rounded,
-                              );
-                              return;
-                            }
-                            final orderNum = state.placeOrder(
-                              shippingFee: _shippingFee,
-                              payWithWallet: false,
-                              paymentMethod:
-                                  'Razorpay (${res.paymentId ?? 'Verified'})',
-                            );
-                            setState(() {
-                              _confirmedOrderNumber = orderNum;
-                              _confirmed = true;
-                            });
-                            return;
-                          }
-
-                          final payWallet =
-                              _paymentMethod == _PaymentMethod.wallet;
-                          if (payWallet && state.walletBalance < totalDue) {
+                          setState(() => _razorpayLoading = true);
+                          final res =
+                              await NShopRazorpayService.payWithRazorpay(
+                            amountInr: totalDue,
+                            description:
+                                'NShop Horology · ${state.bagCount} timepiece(s)',
+                            customerName: state.userName,
+                            customerEmail: state.userEmail,
+                            customerPhone: state.phoneNumber,
+                            overrideKeyId: _razorpayKeyCtrl.text,
+                          );
+                          if (!context.mounted) return;
+                          setState(() => _razorpayLoading = false);
+                          if (!res.success) {
                             showNShopToast(
                               context,
-                              'Insufficient wallet balance (${formatInr(state.walletBalance)})',
+                              res.error ?? 'Razorpay payment failed.',
                               icon: Icons.error_outline_rounded,
                             );
                             return;
                           }
-                          final paymentLabel = switch (_paymentMethod) {
-                            _PaymentMethod.razorpay => 'Razorpay',
-                            _PaymentMethod.card => 'Credit / Debit Card',
-                            _PaymentMethod.applePay => 'Apple Pay',
-                            _PaymentMethod.wallet => 'NShop Wallet & UPI',
-                          };
                           final orderNum = state.placeOrder(
                             shippingFee: _shippingFee,
-                            payWithWallet: payWallet,
-                            paymentMethod: paymentLabel,
+                            payWithWallet: false,
+                            paymentMethod:
+                                'Razorpay (${res.paymentId ?? 'Verified'})',
                           );
                           setState(() {
                             _confirmedOrderNumber = orderNum;
@@ -792,119 +601,6 @@ class _DeliverySpeedCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PaymentTab extends StatelessWidget {
-  const _PaymentTab({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-
-
-  @override
-  Widget build(BuildContext context) {
-    return NShopPressScale(
-      pressedScale: 0.96,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: NShopSpacing.gutterSm,
-          horizontal: NShopSpacing.gutterXs,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? NShopColors.primary
-              : NShopColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(NShopSpacing.radius),
-          border: Border.all(
-            color: selected ? NShopColors.primary : NShopColors.outlineVariant,
-            width: NShopSpacing.borderWidth,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? NShopColors.onPrimary : NShopColors.onSurface,
-            ),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: NShopTextStyles.labelMd.copyWith(
-                  color:
-                      selected ? NShopColors.onPrimary : NShopColors.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AltPaymentCard extends StatelessWidget {
-  const _AltPaymentCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.badge,
-    this.iconColor = NShopColors.onSurface,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String badge;
-  final Color iconColor;
-
-
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(NShopSpacing.gutterLg),
-      decoration: BoxDecoration(
-        color: NShopColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(NShopSpacing.radius),
-        border: Border.all(
-          color: NShopColors.outlineVariant,
-          width: NShopSpacing.borderWidth,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 24, color: iconColor),
-          const SizedBox(width: NShopSpacing.gutterMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: NShopTextStyles.titleMd),
-                Text(subtitle, style: NShopTextStyles.bodySm),
-              ],
-            ),
-          ),
-          Text(
-            badge,
-            style: NShopTextStyles.labelSm.copyWith(color: NShopColors.primary),
-          ),
-        ],
       ),
     );
   }
