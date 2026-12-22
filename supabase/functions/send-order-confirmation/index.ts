@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "NShop Horology <onboarding@resend.dev>",
+        from: "NShop Horology <nshop-hi@aurosphere.automindiq.tech>",
         to: [body.to],
         subject: `NShop Horology Order ${body.orderNumber} Confirmed`,
         html,
