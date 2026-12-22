@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'screens/main_shell.dart';
-import 'screens/onboarding_screen.dart';
 import 'screens/profile_setup_screen.dart';
 import 'services/supabase_service.dart';
 import 'state/nshop_state.dart';
@@ -66,11 +65,9 @@ class _NShopAppState extends State<NShopApp> {
         title: 'NShop',
         debugShowCheckedModeBanner: false,
         theme: buildNShopTheme(),
-        home: _state.isSignedIn
-            ? (_state.profileCompleted
-                ? const NShopMainShell()
-                : const NShopProfileSetupScreen())
-            : const NShopOnboardingScreen(),
+        home: (_state.isSignedIn && !_state.profileCompleted)
+            ? const NShopProfileSetupScreen()
+            : const NShopMainShell(),
       ),
     );
   }

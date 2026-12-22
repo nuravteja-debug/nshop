@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../screens/login_screen.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 
@@ -476,30 +477,39 @@ class NShopTopBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => state.setTab(0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        borderRadius:
-                            BorderRadius.circular(NShopSpacing.radius),
-                        border: Border.all(
-                          color: NShopColors.onSurface,
-                          width: NShopSpacing.borderWidth,
+              Expanded(
+                flex: isWide ? 0 : 1,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => state.setTab(0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              BorderRadius.circular(NShopSpacing.radius),
+                          border: Border.all(
+                            color: NShopColors.onSurface,
+                            width: NShopSpacing.borderWidth,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset('assets/images/nshop_logo.jpg',
+                            fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: NShopSpacing.gutterSm),
+                      Flexible(
+                        child: Text(
+                          title,
+                          overflow: TextOverflow.ellipsis,
+                          style: NShopTextStyles.headlineSm,
                         ),
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.asset('assets/images/nshop_logo.jpg',
-                          fit: BoxFit.cover),
-                    ),
-                    const SizedBox(width: NShopSpacing.gutterSm),
-                    Text(title, style: NShopTextStyles.headlineSm),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (isWide) ...[
@@ -553,6 +563,31 @@ class NShopTopBar extends StatelessWidget {
                   badgeCount: state.bagCount,
                   onTap: onBagTap!,
                 ),
+              if (!state.isSignedIn) ...[
+                const SizedBox(width: NShopSpacing.gutterSm),
+                NShopPressScale(
+                  pressedScale: 0.96,
+                  onTap: () => Navigator.of(context).push(
+                    nshopRoute<void>(const NShopLoginScreen()),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NShopSpacing.gutterMd,
+                      vertical: NShopSpacing.gutterSm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NShopColors.primary,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                    ),
+                    child: Text(
+                      'Sign in',
+                      style: NShopTextStyles.labelMd.copyWith(
+                        color: NShopColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

@@ -5,6 +5,7 @@ import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'bag_screen.dart';
 import 'notifications_screen.dart';
+import 'onboarding_screen.dart';
 import 'product_detail_screen.dart';
 import 'search_screen.dart';
 
@@ -196,15 +197,17 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                   ),
                                   const SizedBox(width: NShopSpacing.gutterSm),
                                   NShopPrimaryButton(
-                                    label: 'Explore drop',
+                                    label: '3D Showcase',
                                     trailingIcon: Icons.arrow_forward_rounded,
                                     expand: false,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: NShopSpacing.gutterLg,
                                       vertical: NShopSpacing.gutterSm,
                                     ),
-                                    onTap: () =>
-                                        _openProduct(state.products.first),
+                                    onTap: () => Navigator.of(context).push(
+                                      nshopRoute<void>(
+                                          const NShopOnboardingScreen()),
+                                    ),
                                   ),
                                 ],
                               ),

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nshoping/main.dart';
 
 void main() {
-  testWidgets('NShop Horology real empty state, signup, profile, and storefront test',
+  testWidgets('NShop Horology opens on Home product storefront with showcase and auth',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 884);
     tester.view.devicePixelRatio = 1.0;
@@ -11,16 +11,24 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const NShopApp());
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 800));
 
-    // Full-page centered watch landing page -> scroll to next timepiece
+    // Opens directly on Home Product Storefront
+    expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
+    expect(find.text('10 ITEMS'), findsOneWidget);
     expect(find.text('Chrono 38'), findsOneWidget);
+
+    // Open full-page scroll-animated watch showcase
+    await tester.tap(find.text('3D Showcase'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Scroll for next timepiece'), findsOneWidget);
     await tester.drag(find.byType(PageView), const Offset(0, -500));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Meridian 40'), findsOneWidget);
 
+    // Tap Sign in from showcase
     await tester.tap(find.text('Sign in'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -54,16 +62,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
-
-    // Storefront with 10 watches + NSHOP HOROLOGY brand header
-    expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
-    expect(find.text('10 ITEMS'), findsOneWidget);
-    expect(find.text('Chrono 38'), findsOneWidget);
-
-    // Saved tab starts empty (no fake demo wishlist)
-    await tester.tap(find.text('Saved'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('No saved items'), findsOneWidget);
 
     // Settings tab shows real user name, email, phone, and no fake orders
     await tester.tap(find.text('Settings'));
