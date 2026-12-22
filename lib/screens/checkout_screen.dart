@@ -697,6 +697,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                             payWithWallet: false,
                             paymentMethod:
                                 'Razorpay (${res.paymentId ?? 'Verified'})',
+                            transactionId: res.paymentId ?? '',
                           );
                           setState(() {
                             _confirmedOrderNumber = orderNum;

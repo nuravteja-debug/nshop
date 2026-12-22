@@ -9,13 +9,20 @@ const corsHeaders = {
 interface OrderEmailPayload {
   to: string;
   customerName: string;
+  customerPhone?: string;
   orderNumber: string;
   productName: string;
   variantLabel: string;
+  imageUrl?: string;
   total: number;
+  subtotal?: number;
+  discount?: number;
+  couponCode?: string;
+  shippingFee?: number;
   etaLabel: string;
   shippingAddress: string;
   paymentMethod?: string;
+  transactionId?: string;
   status?: string;
 }
 
@@ -50,6 +57,8 @@ Deno.serve(async (req: Request) => {
     const isCancelled = statusUpper === "CANCELLED";
     const formattedTotal = formatInr(Number(body.total ?? 0));
     const paymentMethod = body.paymentMethod || "Razorpay";
+    const transactionId = body.transactionId || body.orderNumber;
+    const imageUrl = body.imageUrl || "";
 
     const badgeText = isCancelled
       ? `CANCELLED · ${body.orderNumber}`
@@ -76,9 +85,20 @@ Deno.serve(async (req: Request) => {
         ? `NShop Horology Order ${body.orderNumber} Delivered`
         : `NShop Horology Order ${body.orderNumber} Confirmed`;
 
+    const discountRow = body.discount && body.discount > 0
+      ? `<div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+           <span style="font-size:13px;color:#002B1E;">Coupon (${body.couponCode || "DISCOUNT"})</span>
+           <strong style="font-family:monospace;font-size:13px;color:#002B1E;">-${formatInr(body.discount)}</strong>
+         </div>`
+      : "";
+
+    const productImgHtml = imageUrl
+      ? `<img src="${imageUrl}" alt="${body.productName}" width="84" height="84" style="width:84px;height:84px;object-fit:contain;background:#FFFFFF;border:1px solid #C0C8C3;border-radius:4px;padding:6px;margin-right:14px;" />`
+      : "";
+
     const html = `
       <div style="background:#FBF9F6;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1B1C1A;">
-        <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1.5px solid #1B1C1A;border-radius:4px;padding:28px;">
+        <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1.5px solid #1B1C1A;border-radius:4px;padding:28px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #C0C8C3;padding-bottom:16px;margin-bottom:24px;">
             <span style="font-size:20px;font-weight:700;color:#002B1E;">NShop Horology</span>
             <span style="font-family:monospace;font-size:12px;font-weight:600;color:${badgeColor};background:${badgeBg};padding:4px 10px;border-radius:999px;">${badgeText}</span>
@@ -88,22 +108,36 @@ Deno.serve(async (req: Request) => {
             ${intro}
           </p>
           <div style="background:#F5F3F0;border:1.5px solid #C0C8C3;border-radius:4px;padding:16px;margin-bottom:20px;">
-            <div style="font-size:12px;font-family:monospace;color:#414944;margin-bottom:6px;">PRODUCT DETAILS</div>
-            <div style="font-size:16px;font-weight:600;color:#1B1C1A;">${body.productName}</div>
-            <div style="font-size:13px;color:#414944;margin-bottom:12px;">${body.variantLabel}</div>
-            <div style="border-top:1px solid #C0C8C3;padding-top:10px;display:flex;justify-content:space-between;margin-bottom:6px;">
-              <span style="font-size:13px;color:#414944;">Payment method</span>
-              <strong style="font-family:monospace;font-size:13px;color:#1B1C1A;">${paymentMethod}</strong>
+            <div style="font-size:12px;font-family:monospace;color:#414944;margin-bottom:10px;">PRODUCT & PAYMENT DETAILS</div>
+            <div style="display:flex;align-items:center;margin-bottom:14px;">
+              ${productImgHtml}
+              <div>
+                <div style="font-size:16px;font-weight:600;color:#1B1C1A;">${body.productName}</div>
+                <div style="font-size:13px;color:#414944;margin-top:2px;">${body.variantLabel}</div>
+                <div style="font-size:12px;font-family:monospace;color:#002B1E;margin-top:4px;">Order ${body.orderNumber}</div>
+              </div>
             </div>
-            <div style="display:flex;justify-content:space-between;">
-              <span style="font-size:14px;color:#414944;">${isCancelled ? "Order amount" : "Total paid"}</span>
-              <strong style="font-family:monospace;font-size:16px;color:#002B1E;">${formattedTotal}</strong>
+            <div style="border-top:1px solid #C0C8C3;padding-top:10px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;color:#414944;">Payment method</span>
+                <strong style="font-family:monospace;font-size:13px;color:#1B1C1A;">${paymentMethod}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:13px;color:#414944;">Transaction ID</span>
+                <strong style="font-family:monospace;font-size:13px;color:#1B1C1A;">${transactionId}</strong>
+              </div>
+              ${discountRow}
+              <div style="display:flex;justify-content:space-between;border-top:1px dashed #C0C8C3;padding-top:8px;margin-top:6px;">
+                <span style="font-size:14px;color:#414944;">${isCancelled ? "Order amount" : "Total paid"}</span>
+                <strong style="font-family:monospace;font-size:16px;color:#002B1E;">${formattedTotal}</strong>
+              </div>
             </div>
           </div>
-          <div style="font-size:13px;color:#414944;line-height:1.5;">
+          <div style="font-size:13px;color:#414944;line-height:1.6;">
+            <div><strong>Customer:</strong> ${body.customerName || "Member"} (${body.to})${body.customerPhone ? ` · ${body.customerPhone}` : ""}</div>
             <div><strong>Order status:</strong> ${statusUpper}</div>
             <div><strong>Delivery:</strong> ${isCancelled ? "Cancelled" : isDelivered ? "Delivered" : body.etaLabel}</div>
-            <div><strong>Shipping to:</strong> ${body.shippingAddress}</div>
+            <div><strong>Shipping address:</strong> ${body.shippingAddress || "Not provided"}</div>
           </div>
         </div>
       </div>

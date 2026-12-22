@@ -231,6 +231,12 @@ class NShopSupabaseService {
     required String variantLabel,
     required String imageAsset,
     required String productId,
+    String paymentMethod = 'Razorpay',
+    String transactionId = '',
+    String customerName = '',
+    String customerEmail = '',
+    String phoneNumber = '',
+    String shippingAddress = '',
   }) async {
     final c = client;
     final uid = c?.auth.currentUser?.id;
@@ -247,6 +253,12 @@ class NShopSupabaseService {
         'image_asset': imageAsset,
         'product_id': productId,
         'is_active': true,
+        'payment_method': paymentMethod,
+        'transaction_id': transactionId,
+        'customer_name': customerName,
+        'customer_email': customerEmail,
+        'phone_number': phoneNumber,
+        'shipping_address': shippingAddress,
       });
     } catch (e) {
       debugPrint('Supabase order sync error: $e');
@@ -289,7 +301,12 @@ class NShopSupabaseService {
     required double total,
     required String etaLabel,
     required String shippingAddress,
-    String paymentMethod = 'Card',
+    String customerPhone = '',
+    String imageUrl = '',
+    double discount = 0,
+    String couponCode = '',
+    String paymentMethod = 'Razorpay',
+    String transactionId = '',
     String status = 'CONFIRMED',
   }) async {
     final c = client;
@@ -300,13 +317,18 @@ class NShopSupabaseService {
         body: {
           'to': to,
           'customerName': customerName,
+          'customerPhone': customerPhone,
           'orderNumber': orderNumber,
           'productName': productName,
           'variantLabel': variantLabel,
+          'imageUrl': imageUrl,
           'total': total,
+          'discount': discount,
+          'couponCode': couponCode,
           'etaLabel': etaLabel,
           'shippingAddress': shippingAddress,
           'paymentMethod': paymentMethod,
+          'transactionId': transactionId,
           'status': status,
         },
       );
@@ -518,6 +540,76 @@ class NShopSupabaseService {
       return (rows as List).cast<Map<String, dynamic>>();
     } catch (e) {
       debugPrint('Supabase fetchAllProfiles error: $e');
+      return const [];
+    }
+  }
+
+  static Future<void> updateOrderStatusInDb({
+    required String orderNumber,
+    required String statusLabel,
+    required String etaLabel,
+    required bool isActive,
+  }) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('orders').update({
+        'status_label': statusLabel,
+        'eta_label': etaLabel,
+        'is_active': isActive,
+      }).eq('order_number', orderNumber);
+    } catch (e) {
+      debugPrint('Supabase updateOrderStatusInDb error: $e');
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchAllOrders() async {
+    final c = client;
+    if (c == null) return const [];
+    try {
+      final rows = await c
+          .from('orders')
+          .select()
+          .order('created_at', ascending: false);
+      return (rows as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      debugPrint('Supabase fetchAllOrders error: $e');
+      return const [];
+    }
+  }
+
+  static Future<void> logActivity({
+    required String userName,
+    required String userEmail,
+    required String eventType,
+    String details = '',
+  }) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('user_activity_logs').insert({
+        'user_name': userName,
+        'user_email': userEmail,
+        'event_type': eventType,
+        'details': details,
+      });
+    } catch (e) {
+      debugPrint('Supabase logActivity error: $e');
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchActivityLogs() async {
+    final c = client;
+    if (c == null) return const [];
+    try {
+      final rows = await c
+          .from('user_activity_logs')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(50);
+      return (rows as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      debugPrint('Supabase fetchActivityLogs error: $e');
       return const [];
     }
   }

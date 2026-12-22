@@ -760,6 +760,13 @@ class NShopState extends ChangeNotifier {
   }
 
   void signOut() {
+    if (userEmail.isNotEmpty) {
+      _recordLogin(
+        name: userName,
+        email: userEmail,
+        method: 'User Logout',
+      );
+    }
     _saveCurrentAccountSnapshot();
     isSignedIn = false;
     profileCompleted = false;
@@ -802,7 +809,6 @@ class NShopState extends ChangeNotifier {
 
   Future<void> refreshAdminUsersFromSupabase() async {
     final rows = await NShopSupabaseService.fetchAllProfiles();
-    if (rows.isEmpty) return;
     for (final row in rows) {
       final email = (row['email'] as String?)?.trim().toLowerCase() ?? '';
       if (email.isEmpty) continue;
@@ -822,6 +828,78 @@ class NShopState extends ChangeNotifier {
           (row['shipping_address'] as String?) ?? acc.shippingAddress;
       if (acc.phone.isNotEmpty || acc.shippingAddress.isNotEmpty) {
         acc.profileCompleted = true;
+      }
+    }
+
+    final dbOrders = await NShopSupabaseService.fetchAllOrders();
+    for (final row in dbOrders) {
+      final orderNum = row['order_number'] as String?;
+      if (orderNum == null) continue;
+      final custEmail =
+          (row['customer_email'] as String?)?.trim().toLowerCase() ?? '';
+      final acc = custEmail.isNotEmpty
+          ? _accounts.putIfAbsent(
+              custEmail,
+              () => _UserAccount(
+                name: (row['customer_name'] as String?) ??
+                    custEmail.split('@').first,
+                email: custEmail,
+                password: '',
+                tier: 'TIER 1',
+              ),
+            )
+          : null;
+      if (acc != null) {
+        if ((row['phone_number'] as String?)?.isNotEmpty == true) {
+          acc.phone = row['phone_number'] as String;
+        }
+        if ((row['shipping_address'] as String?)?.isNotEmpty == true) {
+          acc.shippingAddress = row['shipping_address'] as String;
+        }
+        final exists = acc.orders.any((o) => o.orderNumber == orderNum);
+        if (!exists) {
+          final st = (row['status_label'] as String?) ?? 'CONFIRMED';
+          acc.orders.add(
+            OrderRecord(
+              orderNumber: orderNum,
+              statusLabel: st,
+              etaLabel: (row['eta_label'] as String?) ?? 'Arriving in 2 Days',
+              total: ((row['total'] as num?) ?? 0).toDouble(),
+              productName: (row['product_name'] as String?) ?? 'NShop Watch',
+              variantLabel: (row['variant_label'] as String?) ?? '',
+              imageAsset: (row['image_asset'] as String?) ??
+                  'assets/images/watch_01_chrono38.png',
+              productId: (row['product_id'] as String?) ?? 'chrono-38',
+              isActive: (row['is_active'] as bool?) ?? (st != 'DELIVERED'),
+              paymentMethod: (row['payment_method'] as String?) ?? 'Razorpay',
+              transactionId: (row['transaction_id'] as String?) ?? '',
+              timeline: _buildTimelineForStatus(st),
+            ),
+          );
+        }
+      }
+    }
+
+    final dbLogs = await NShopSupabaseService.fetchActivityLogs();
+    if (dbLogs.isNotEmpty) {
+      loginHistory.clear();
+      for (final log in dbLogs) {
+        final createdAt = (log['created_at'] as String?) ?? '';
+        final timePart = createdAt.length >= 16
+            ? createdAt.substring(11, 16)
+            : 'Recent';
+        final details = (log['details'] as String?) ?? '';
+        final eventType = (log['event_type'] as String?) ?? 'Activity';
+        loginHistory.add(
+          AdminLoginEvent(
+            name: (log['user_name'] as String?) ?? 'Member',
+            email: (log['user_email'] as String?) ?? '',
+            method: details.isNotEmpty && details != 'Session event'
+                ? '$eventType · $details'
+                : eventType,
+            timestampLabel: timePart,
+          ),
+        );
       }
     }
     notifyListeners();
@@ -893,6 +971,15 @@ class NShopState extends ChangeNotifier {
       liked = true;
     }
     NShopSupabaseService.syncWishlist(productId: productId, liked: liked);
+    final prod = getById(productId);
+    if (userEmail.isNotEmpty) {
+      NShopSupabaseService.logActivity(
+        userName: userName,
+        userEmail: userEmail,
+        eventType: liked ? 'Liked Watch' : 'Unliked Watch',
+        details: prod?.name ?? productId,
+      );
+    }
     notifyListeners();
   }
 
@@ -1010,15 +1097,24 @@ class NShopState extends ChangeNotifier {
   String placeOrder({
     required double shippingFee,
     bool payWithWallet = false,
-    String paymentMethod = 'Card',
+    String paymentMethod = 'Razorpay',
+    String transactionId = '',
   }) {
     final totalPaid = bagTotal + shippingFee;
     if (payWithWallet && walletBalance >= totalPaid) {
       walletBalance -= totalPaid;
     }
     final newOrderNum = '#NS-${_nextOrderSeq++}';
+    final effectiveTxnId =
+        transactionId.isNotEmpty ? transactionId : 'TXN-${DateTime.now().millisecondsSinceEpoch}';
     if (_bagItems.isNotEmpty) {
       final first = _bagItems.first;
+      final productSummary = _bagItems.length > 1
+          ? '${first.product.name} + ${_bagItems.length - 1} more'
+          : first.product.name;
+      final variantSummary = '${first.colorway} · ${first.size}';
+      final hostedImageUrl =
+          'https://nshop.nuravteja.workers.dev/assets/${first.product.imageAsset}';
       _orders.insert(
         0,
         OrderRecord(
@@ -1026,14 +1122,13 @@ class NShopState extends ChangeNotifier {
           statusLabel: 'CONFIRMED',
           etaLabel: shippingFee > 0 ? 'Arriving Today' : 'Arriving in 2 Days',
           total: totalPaid,
-          productName: _bagItems.length > 1
-              ? '${first.product.name} + ${_bagItems.length - 1} more'
-              : first.product.name,
-          variantLabel: '${first.colorway} · ${first.size}',
+          productName: productSummary,
+          variantLabel: variantSummary,
           imageAsset: first.product.imageAsset,
           productId: first.product.id,
           isActive: true,
           paymentMethod: paymentMethod,
+          transactionId: effectiveTxnId,
           timeline: const [
             OrderTimelineStep(
               label: 'Order confirmed',
@@ -1079,25 +1174,38 @@ class NShopState extends ChangeNotifier {
         statusLabel: 'CONFIRMED',
         etaLabel: shippingFee > 0 ? 'Arriving Today' : 'Arriving in 2 Days',
         total: totalPaid,
-        productName: _bagItems.length > 1
-            ? '${first.product.name} + ${_bagItems.length - 1} more'
-            : first.product.name,
-        variantLabel: '${first.colorway} · ${first.size}',
+        productName: productSummary,
+        variantLabel: variantSummary,
         imageAsset: first.product.imageAsset,
         productId: first.product.id,
+        paymentMethod: paymentMethod,
+        transactionId: effectiveTxnId,
+        customerName: userName,
+        customerEmail: userEmail,
+        phoneNumber: phoneNumber,
+        shippingAddress: shippingAddress,
+      );
+      NShopSupabaseService.logActivity(
+        userName: userName,
+        userEmail: userEmail,
+        eventType: 'Order Placed',
+        details: '$newOrderNum · $productSummary (${formatInr(totalPaid)})',
       );
       NShopSupabaseService.sendOrderConfirmationEmail(
         to: userEmail,
         customerName: userName,
+        customerPhone: phoneNumber,
         orderNumber: newOrderNum,
-        productName: _bagItems.length > 1
-            ? '${first.product.name} + ${_bagItems.length - 1} more'
-            : first.product.name,
-        variantLabel: '${first.colorway} · ${first.size}',
+        productName: productSummary,
+        variantLabel: variantSummary,
+        imageUrl: hostedImageUrl,
         total: totalPaid,
+        discount: bagDiscount,
+        couponCode: _promoCode,
         etaLabel: shippingFee > 0 ? 'Arriving Today' : 'Arriving in 2 Days',
         shippingAddress: shippingAddress,
         paymentMethod: paymentMethod,
+        transactionId: effectiveTxnId,
         status: 'CONFIRMED',
       );
     }
@@ -1164,6 +1272,12 @@ class NShopState extends ChangeNotifier {
         method: method,
         timestampLabel: 'Today · $hh:$mm',
       ),
+    );
+    NShopSupabaseService.logActivity(
+      userName: name.isNotEmpty ? name : email.split('@').first,
+      userEmail: email,
+      eventType: method,
+      details: 'Session event',
     );
   }
 
@@ -1372,18 +1486,35 @@ class NShopState extends ChangeNotifier {
             ? '${updatedOrder.productName} has been delivered.'
             : '${updatedOrder.productName} is now $normalized.',
       );
+      NShopSupabaseService.updateOrderStatusInDb(
+        orderNumber: updatedOrder.orderNumber,
+        statusLabel: normalized,
+        etaLabel: updatedOrder.etaLabel,
+        isActive: updatedOrder.isActive,
+      );
+      NShopSupabaseService.logActivity(
+        userName: targetName,
+        userEmail: targetEmail,
+        eventType: 'Order $normalized',
+        details: '${updatedOrder.orderNumber} · ${updatedOrder.productName}',
+      );
       if ((normalized == 'DELIVERED' || normalized == 'CANCELLED') &&
           targetEmail.isNotEmpty) {
+        final hostedImageUrl =
+            'https://nshop.nuravteja.workers.dev/assets/${updatedOrder.imageAsset}';
         NShopSupabaseService.sendOrderConfirmationEmail(
           to: targetEmail,
           customerName: targetName,
+          customerPhone: phoneNumber,
           orderNumber: updatedOrder.orderNumber,
           productName: updatedOrder.productName,
           variantLabel: updatedOrder.variantLabel,
+          imageUrl: hostedImageUrl,
           total: updatedOrder.total,
           etaLabel: normalized == 'CANCELLED' ? 'Cancelled' : 'Delivered',
           shippingAddress: targetAddress,
           paymentMethod: updatedOrder.paymentMethod,
+          transactionId: updatedOrder.transactionId,
           status: normalized,
         );
       }
