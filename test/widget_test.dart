@@ -65,6 +65,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 500));
 
+    // Verify your email sheet (Resend verification step)
+    expect(find.text('Verify your email'), findsOneWidget);
+    final previewFinder = find.textContaining('Offline preview code: ');
+    expect(previewFinder, findsOneWidget);
+    final previewText = tester.widget<Text>(previewFinder).data!;
+    final code = previewText.replaceAll('Offline preview code: ', '').trim();
+    await tester.enterText(find.byType(TextField).last, code);
+    await tester.tap(find.text('Verify & create account'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 500));
+
     // Post-login Profile Details screen (name, phone, address, city)
     expect(find.text('Complete your details'), findsOneWidget);
     final profileFields = find.byType(TextField);

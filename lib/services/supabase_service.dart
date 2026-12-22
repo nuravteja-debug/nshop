@@ -290,4 +290,32 @@ class NShopSupabaseService {
       return e.toString();
     }
   }
+
+  /// Sends a 6-digit email verification code via the `send-verification-email`
+  /// Supabase Edge Function (backed by Resend).
+  static Future<String?> sendVerificationEmail({
+    required String to,
+    required String customerName,
+    required String code,
+  }) async {
+    final c = client;
+    if (c == null) return 'Supabase is not initialized.';
+    try {
+      final res = await c.functions.invoke(
+        'send-verification-email',
+        body: {
+          'to': to,
+          'customerName': customerName,
+          'code': code,
+        },
+      );
+      if (res.status >= 400) {
+        return 'Email service returned ${res.status}: ${res.data}';
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Verification email error: $e');
+      return e.toString();
+    }
+  }
 }

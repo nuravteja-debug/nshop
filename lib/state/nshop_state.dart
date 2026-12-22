@@ -389,8 +389,8 @@ class NShopState extends ChangeNotifier {
     return null;
   }
 
-  /// Validates and creates a new account, signing the user in immediately.
-  String? createAccount({
+  /// Validates new account inputs before sending email verification.
+  String? validateNewAccount({
     required String name,
     required String email,
     required String password,
@@ -407,6 +407,23 @@ class NShopState extends ChangeNotifier {
     if (_accounts.containsKey(cleanEmail)) {
       return 'An account with this email already exists. Try signing in.';
     }
+    return null;
+  }
+
+  /// Validates and creates a new account, signing the user in immediately.
+  String? createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) {
+    final err = validateNewAccount(
+      name: name,
+      email: email,
+      password: password,
+    );
+    if (err != null) return err;
+    final cleanName = name.trim();
+    final cleanEmail = email.trim().toLowerCase();
 
     final account = _UserAccount(
       name: cleanName,

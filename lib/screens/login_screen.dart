@@ -1,4 +1,6 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import '../services/supabase_service.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
@@ -36,6 +38,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
   bool _isSignUp = false;
   bool _obscurePassword = true;
   bool _googleLoading = false;
+  bool _sendingVerification = false;
   String? _errorMsg;
 
   final _nameCtrl = TextEditingController();
@@ -50,32 +53,170 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
     super.dispose();
   }
 
-  void _submitAuth() {
+  Future<void> _submitAuth() async {
     final state = NShopScope.of(context);
-    final String? err;
     if (_isSignUp) {
-      err = state.createAccount(
+      final err = state.validateNewAccount(
         name: _nameCtrl.text,
         email: _emailCtrl.text,
         password: _passwordCtrl.text,
       );
-    } else {
-      err = state.signIn(
-        email: _emailCtrl.text,
-        password: _passwordCtrl.text,
+      if (err != null) {
+        setState(() => _errorMsg = err);
+        return;
+      }
+      setState(() {
+        _errorMsg = null;
+        _sendingVerification = true;
+      });
+      final code = (100000 + Random.secure().nextInt(900000)).toString();
+      final emailErr = await NShopSupabaseService.sendVerificationEmail(
+        to: _emailCtrl.text.trim(),
+        customerName: _nameCtrl.text.trim(),
+        code: code,
       );
+      if (!mounted) return;
+      setState(() => _sendingVerification = false);
+      _showEmailVerificationSheet(
+        expectedCode: code,
+        emailErr: emailErr,
+      );
+      return;
     }
 
+    final err = state.signIn(
+      email: _emailCtrl.text,
+      password: _passwordCtrl.text,
+    );
     if (err != null) {
       setState(() => _errorMsg = err);
       return;
     }
 
     setState(() => _errorMsg = null);
-    _navigateHome(
-      _isSignUp
-          ? 'Welcome to NShop, ${state.userName}!'
-          : 'Signed in as ${state.userName}',
+    _navigateHome('Signed in as ${state.userName}');
+  }
+
+  void _showEmailVerificationSheet({
+    required String expectedCode,
+    String? emailErr,
+  }) {
+    final state = NShopScope.of(context);
+    final codeCtrl = TextEditingController();
+    String? sheetError;
+    String activeCode = expectedCode;
+    String? statusMsg = emailErr == null
+        ? 'Verification code sent via Resend to ${_emailCtrl.text.trim()}'
+        : (NShopSupabaseService.client == null
+            ? 'Offline preview code: $activeCode'
+            : 'Could not send email ($emailErr). Check Resend domain/key.');
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: NShopColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(NShopSpacing.radiusLg),
+        ),
+        side: BorderSide(
+          color: NShopColors.onSurface,
+          width: NShopSpacing.borderWidth,
+        ),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            NShopSpacing.pageMargin,
+            NShopSpacing.gutterLg,
+            NShopSpacing.pageMargin,
+            MediaQuery.viewInsetsOf(ctx).bottom + NShopSpacing.gutterXl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Verify your email', style: NShopTextStyles.headlineSm),
+              const SizedBox(height: NShopSpacing.gutterXs),
+              Text(
+                statusMsg ?? '',
+                style: NShopTextStyles.bodySm.copyWith(
+                  color: emailErr == null
+                      ? NShopColors.primary
+                      : NShopColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: NShopSpacing.gutterMd),
+              TextField(
+                controller: codeCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                style: NShopTextStyles.monoHeadlineSm,
+                decoration: const InputDecoration(
+                  labelText: '6-digit verification code',
+                  hintText: '123456',
+                  counterText: '',
+                ),
+              ),
+              if (sheetError != null) ...[
+                const SizedBox(height: NShopSpacing.gutterSm),
+                Text(
+                  sheetError!,
+                  style: NShopTextStyles.bodySm.copyWith(
+                    color: NShopColors.error,
+                  ),
+                ),
+              ],
+              const SizedBox(height: NShopSpacing.gutterLg),
+              NShopPrimaryButton(
+                label: 'Verify & create account',
+                onTap: () {
+                  if (codeCtrl.text.trim() != activeCode) {
+                    setSheetState(
+                      () => sheetError = 'Invalid code. Please try again.',
+                    );
+                    return;
+                  }
+                  final err = state.createAccount(
+                    name: _nameCtrl.text,
+                    email: _emailCtrl.text,
+                    password: _passwordCtrl.text,
+                  );
+                  if (err != null) {
+                    setSheetState(() => sheetError = err);
+                    return;
+                  }
+                  Navigator.pop(ctx);
+                  _navigateHome('Email verified · Welcome, ${state.userName}!');
+                },
+              ),
+              const SizedBox(height: NShopSpacing.gutterSm),
+              NShopSecondaryButton(
+                label: 'Resend verification code',
+                onTap: () async {
+                  final nextCode =
+                      (100000 + Random.secure().nextInt(900000)).toString();
+                  final resendErr =
+                      await NShopSupabaseService.sendVerificationEmail(
+                    to: _emailCtrl.text.trim(),
+                    customerName: _nameCtrl.text.trim(),
+                    code: nextCode,
+                  );
+                  setSheetState(() {
+                    activeCode = nextCode;
+                    sheetError = null;
+                    statusMsg = resendErr == null
+                        ? 'New verification code sent to ${_emailCtrl.text.trim()}'
+                        : (NShopSupabaseService.client == null
+                            ? 'Offline preview code: $activeCode'
+                            : 'Resend failed ($resendErr)');
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -545,11 +686,13 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                       const SizedBox(height: NShopSpacing.gutterLg),
 
                       NShopPrimaryButton(
-                        label: _isSignUp
-                            ? 'Create NShop account'
-                            : 'Sign in to NShop',
+                        label: _sendingVerification
+                            ? 'Sending verification...'
+                            : (_isSignUp
+                                ? 'Create NShop account'
+                                : 'Sign in to NShop'),
                         trailingIcon: Icons.arrow_forward_rounded,
-                        onTap: _submitAuth,
+                        onTap: _sendingVerification ? () {} : _submitAuth,
                       ),
                     ],
                   ),
