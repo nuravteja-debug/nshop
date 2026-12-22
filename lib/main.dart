@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'screens/bag_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/not_found_screen.dart';
+import 'screens/offline_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/orders_screen.dart';
 import 'screens/profile_setup_screen.dart';
 import 'services/supabase_service.dart';
 import 'state/nshop_state.dart';
 import 'theme/nshop_theme.dart';
+import 'widgets/nshop_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,6 +75,29 @@ class _NShopAppState extends State<NShopApp> {
         home: (_state.isSignedIn && !_state.profileCompleted)
             ? const NShopProfileSetupScreen()
             : const NShopMainShell(),
+        onGenerateRoute: (settings) {
+          switch (settings.name) {
+            case '/':
+              return nshopRoute<void>(const NShopMainShell());
+            case '/showcase':
+              return nshopRoute<void>(const NShopOnboardingScreen());
+            case '/login':
+              return nshopRoute<void>(const NShopLoginScreen());
+            case '/bag':
+              return nshopRoute<void>(const NShopBagScreen());
+            case '/orders':
+              return nshopRoute<void>(const NShopOrdersScreen());
+            case '/offline':
+              return nshopRoute<void>(const NShopOfflineScreen());
+            default:
+              return nshopRoute<void>(
+                NShopNotFoundScreen(routeName: settings.name),
+              );
+          }
+        },
+        onUnknownRoute: (settings) => nshopRoute<void>(
+          NShopNotFoundScreen(routeName: settings.name),
+        ),
       ),
     );
   }
