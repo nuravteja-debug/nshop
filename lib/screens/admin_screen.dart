@@ -252,8 +252,8 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                       showNShopToast(context, 'Enter a watch name');
                       return;
                     }
-                    if (parsed == null || parsed <= 0) {
-                      showNShopToast(context, 'Enter a valid price in INR');
+                    if (parsed == null || parsed < 0) {
+                      showNShopToast(context, 'Enter a valid custom price in INR');
                       return;
                     }
                     final sizes = sizesCtrl.text
@@ -512,8 +512,8 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                       showNShopToast(context, 'Enter a watch name');
                       return;
                     }
-                    if (parsedPrice == null || parsedPrice <= 0) {
-                      showNShopToast(context, 'Enter a valid price in INR');
+                    if (parsedPrice == null || parsedPrice < 0) {
+                      showNShopToast(context, 'Enter a valid custom price in INR');
                       return;
                     }
                     final id = name

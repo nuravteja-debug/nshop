@@ -59,8 +59,6 @@ class NShopState extends ChangeNotifier {
         final priceNum = row['price'] as num?;
         if (id == null || priceNum == null) continue;
         final priceVal = priceNum.toDouble();
-        // Skip stale < 1000 USD seed values
-        if (priceVal < 1000) continue;
         final stock = (row['stock_label'] as String?) ?? 'IN STOCK';
         final existingIdx = products.indexWhere((p) => p.id == id);
         if (existingIdx != -1) {
@@ -900,12 +898,12 @@ class NShopState extends ChangeNotifier {
     return false;
   }
 
-  /// Admin: create or update a discount coupon code (1–90%).
+  /// Admin: create or update a discount coupon code (1–100%).
   String? createCouponCode(String code, double discountPercent) {
     final clean = code.replaceAll(RegExp(r'\s+'), '').toUpperCase();
     if (clean.length < 3) return 'Coupon code must be at least 3 characters.';
-    if (discountPercent < 1 || discountPercent > 90) {
-      return 'Discount must be between 1% and 90%.';
+    if (discountPercent < 1 || discountPercent > 100) {
+      return 'Discount must be between 1% and 100%.';
     }
     final rate = discountPercent / 100.0;
     couponCodes[clean] = rate;
