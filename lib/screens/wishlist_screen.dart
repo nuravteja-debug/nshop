@@ -3,6 +3,7 @@ import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'bag_screen.dart';
+import 'login_screen.dart';
 import 'product_detail_screen.dart';
 import 'search_screen.dart';
 
@@ -56,12 +57,24 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
                         Text('No saved items', style: NShopTextStyles.headlineSm),
                         const SizedBox(height: NShopSpacing.gutterXs),
                         Text(
-                          'Tap the heart on any Edition 01 timepiece to save it here.',
+                          state.isSignedIn
+                              ? 'Tap the heart on any Edition 01 timepiece to save it here.'
+                              : 'Sign in to save your favorite Edition 01 timepieces.',
                           textAlign: TextAlign.center,
                           style: NShopTextStyles.bodyMd.copyWith(
                             color: NShopColors.onSurfaceVariant,
                           ),
                         ),
+                        if (!state.isSignedIn) ...[
+                          const SizedBox(height: NShopSpacing.gutterLg),
+                          NShopPrimaryButton(
+                            label: 'Sign in to save watches',
+                            expand: false,
+                            onTap: () => Navigator.of(context).push(
+                              nshopRoute<void>(const NShopLoginScreen()),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

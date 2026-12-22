@@ -4,6 +4,7 @@ import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'bag_screen.dart';
+import 'login_screen.dart';
 import 'notifications_screen.dart';
 import 'onboarding_screen.dart';
 import 'product_detail_screen.dart';
@@ -190,30 +191,43 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                 ),
                               ),
                               const SizedBox(height: NShopSpacing.gutterLg),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: NShopSpacing.gutterSm,
+                                runSpacing: NShopSpacing.gutterSm,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      'From ${formatInr(26500)}',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: NShopTextStyles.monoMd,
-                                    ),
+                                  Text(
+                                    'From ${formatInr(26500)}',
+                                    style: NShopTextStyles.monoMd,
                                   ),
-                                  const SizedBox(width: NShopSpacing.gutterSm),
-                                  NShopPrimaryButton(
-                                    label: '3D Showcase',
-                                    trailingIcon: Icons.arrow_forward_rounded,
-                                    expand: false,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: NShopSpacing.gutterLg,
-                                      vertical: NShopSpacing.gutterSm,
-                                    ),
-                                    onTap: () => Navigator.of(context).push(
-                                      nshopRoute<void>(
-                                          const NShopOnboardingScreen()),
-                                    ),
+                                  Wrap(
+                                    spacing: NShopSpacing.gutterSm,
+                                    runSpacing: NShopSpacing.gutterSm,
+                                    children: [
+                                      if (!state.isSignedIn)
+                                        NShopSecondaryButton(
+                                          label: 'Sign in',
+                                          expand: false,
+                                          onTap: () => Navigator.of(context).push(
+                                            nshopRoute<void>(
+                                                const NShopLoginScreen()),
+                                          ),
+                                        ),
+                                      NShopPrimaryButton(
+                                        label: '3D Showcase',
+                                        trailingIcon: Icons.arrow_forward_rounded,
+                                        expand: false,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: NShopSpacing.gutterLg,
+                                          vertical: NShopSpacing.gutterSm,
+                                        ),
+                                        onTap: () => Navigator.of(context).push(
+                                          nshopRoute<void>(
+                                              const NShopOnboardingScreen()),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -401,8 +415,18 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                             index: index,
                             isLiked: state.isWishlisted(product.id),
                             onTap: () => _openProduct(product),
-                            onToggleLike: () => state.toggleWishlist(product.id),
+                            onToggleLike: () {
+                              if (!requireNShopLogin(context,
+                                  action: 'like timepieces')) {
+                                return;
+                              }
+                              state.toggleWishlist(product.id);
+                            },
                             onQuickAdd: () {
+                              if (!requireNShopLogin(context,
+                                  action: 'add timepieces to your bag')) {
+                                return;
+                              }
                               state.addToBag(product);
                               showNShopToast(
                                 context,

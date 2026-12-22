@@ -3,6 +3,9 @@ import '../models/nshop_models.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
+import 'bag_screen.dart';
+import 'checkout_screen.dart';
+import 'login_screen.dart';
 
 class NShopProductDetailScreen extends StatefulWidget {
   const NShopProductDetailScreen({
@@ -165,12 +168,32 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                       color: NShopColors.onSurfaceVariant,
                     ),
                   ),
-                  NShopHeartButton(
-                    isLiked: isLiked,
-                    size: 40,
-                    iconSize: 20,
-                    borderRadius: NShopSpacing.radius,
-                    onTap: () => state.toggleWishlist(product.id),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      NShopIconButton(
+                        icon: Icons.shopping_bag_outlined,
+                        tooltip: 'View bag',
+                        badgeCount: state.bagCount,
+                        onTap: () => Navigator.of(context).push(
+                          nshopRoute<void>(const NShopBagScreen()),
+                        ),
+                      ),
+                      const SizedBox(width: NShopSpacing.gutterSm),
+                      NShopHeartButton(
+                        isLiked: isLiked,
+                        size: 40,
+                        iconSize: 20,
+                        borderRadius: NShopSpacing.radius,
+                        onTap: () {
+                          if (!requireNShopLogin(context,
+                              action: 'like timepieces')) {
+                            return;
+                          }
+                          state.toggleWishlist(product.id);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -510,6 +533,45 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: NShopSpacing.gutterLg),
+                        // Atelier Authenticity & Warranty Strip
+                        Container(
+                          padding: const EdgeInsets.all(NShopSpacing.gutterMd),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLow,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.outlineVariant,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 20,
+                                color: NShopColors.primary,
+                              ),
+                              const SizedBox(width: NShopSpacing.gutterMd),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '2-Year Atelier Warranty',
+                                      style: NShopTextStyles.labelMd,
+                                    ),
+                                    Text(
+                                      'Individually numbered caseback · Insured courier',
+                                      style: NShopTextStyles.bodySm,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     );
 
@@ -571,16 +633,18 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(width: NShopSpacing.gutterLg),
+                  const SizedBox(width: NShopSpacing.gutterMd),
                   Expanded(
-                    child: NShopPrimaryButton(
-                      label: _addedFeedback
-                          ? 'Added to bag'
-                          : 'Add to bag · $_selectedSize',
+                    child: NShopSecondaryButton(
+                      label: _addedFeedback ? 'Added' : 'Add to bag',
                       leadingIcon: _addedFeedback
                           ? Icons.check_rounded
                           : Icons.shopping_bag_outlined,
                       onTap: () {
+                        if (!requireNShopLogin(context,
+                            action: 'add timepieces to your bag')) {
+                          return;
+                        }
                         state.addToBag(
                           product,
                           colorway: _selectedColorway,
@@ -590,10 +654,39 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                         showNShopToast(
                           context,
                           'Added ${product.name} ($_selectedSize) to bag',
+                          actionLabel: 'View bag',
+                          onAction: () => Navigator.of(context).push(
+                            nshopRoute<void>(const NShopBagScreen()),
+                          ),
                         );
                         Future.delayed(const Duration(milliseconds: 1200), () {
                           if (mounted) setState(() => _addedFeedback = false);
                         });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: NShopSpacing.gutterSm),
+                  Expanded(
+                    child: NShopPrimaryButton(
+                      label: 'Buy now',
+                      leadingIcon: Icons.flash_on_rounded,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NShopSpacing.gutterMd,
+                        vertical: NShopSpacing.gutterMd,
+                      ),
+                      onTap: () {
+                        if (!requireNShopLogin(context,
+                            action: 'buy timepieces')) {
+                          return;
+                        }
+                        state.addToBag(
+                          product,
+                          colorway: _selectedColorway,
+                          size: _selectedSize,
+                        );
+                        Navigator.of(context).push(
+                          nshopRoute<void>(const NShopCheckoutScreen()),
+                        );
                       },
                     ),
                   ),

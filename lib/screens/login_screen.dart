@@ -6,6 +6,25 @@ import 'main_shell.dart';
 import 'onboarding_screen.dart';
 import 'profile_setup_screen.dart';
 
+/// Redirects unauthenticated users to [NShopLoginScreen] before liking,
+/// adding to bag, or checking out.
+bool requireNShopLogin(
+  BuildContext context, {
+  String action = 'like or add timepieces',
+}) {
+  final state = NShopScope.of(context);
+  if (state.isSignedIn) return true;
+  showNShopToast(
+    context,
+    'Please sign in to $action',
+    icon: Icons.lock_outline_rounded,
+  );
+  Navigator.of(context).push(
+    nshopRoute<void>(const NShopLoginScreen()),
+  );
+  return false;
+}
+
 class NShopLoginScreen extends StatefulWidget {
   const NShopLoginScreen({super.key});
 

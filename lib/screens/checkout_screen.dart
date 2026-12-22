@@ -256,6 +256,19 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                                     .onSurfaceVariant,
                                               ),
                                             ),
+                                            if (state.phoneNumber.isNotEmpty ||
+                                                state.city.isNotEmpty) ...[
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                [
+                                                  if (state.phoneNumber.isNotEmpty)
+                                                    state.phoneNumber,
+                                                  if (state.city.isNotEmpty)
+                                                    state.city,
+                                                ].join(' · '),
+                                                style: NShopTextStyles.bodySm,
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),
