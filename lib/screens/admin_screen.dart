@@ -709,14 +709,29 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                 'Admin · Studio Console',
                 style: NShopTextStyles.headlineSm,
               ),
-              trailing: GestureDetector(
-                onTap: state.signOutAdmin,
-                child: Text(
-                  'Lock',
-                  style: NShopTextStyles.labelMd.copyWith(
-                    color: NShopColors.secondary,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  NShopIconButton(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Refresh from database',
+                    onTap: () async {
+                      await state.refreshAdminUsersFromSupabase();
+                      if (!context.mounted) return;
+                      showNShopToast(context, 'Admin data synced from database');
+                    },
                   ),
-                ),
+                  const SizedBox(width: NShopSpacing.gutterSm),
+                  GestureDetector(
+                    onTap: state.signOutAdmin,
+                    child: Text(
+                      'Lock',
+                      style: NShopTextStyles.labelMd.copyWith(
+                        color: NShopColors.secondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -765,7 +780,10 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                           _AdminTabChip(
                             label: 'Orders (${allOrders.length})',
                             selected: _adminTab == 1,
-                            onTap: () => setState(() => _adminTab = 1),
+                            onTap: () {
+                              setState(() => _adminTab = 1);
+                              state.refreshAdminUsersFromSupabase();
+                            },
                           ),
                           const SizedBox(width: NShopSpacing.gutterXs),
                           _AdminTabChip(
@@ -777,7 +795,10 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                           _AdminTabChip(
                             label: 'Logins (${logins.length})',
                             selected: _adminTab == 3,
-                            onTap: () => setState(() => _adminTab = 3),
+                            onTap: () {
+                              setState(() => _adminTab = 3);
+                              state.refreshAdminUsersFromSupabase();
+                            },
                           ),
                         ],
                       ),

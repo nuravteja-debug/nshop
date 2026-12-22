@@ -107,10 +107,11 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
       return;
     }
 
-    final err = state.signIn(
+    final err = await state.signInAsync(
       email: _emailCtrl.text,
       password: _passwordCtrl.text,
     );
+    if (!mounted) return;
     if (err != null) {
       setState(() => _errorMsg = err);
       return;

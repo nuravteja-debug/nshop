@@ -239,11 +239,11 @@ class NShopSupabaseService {
     String shippingAddress = '',
   }) async {
     final c = client;
-    final uid = c?.auth.currentUser?.id;
-    if (c == null || uid == null) return;
+    if (c == null) return;
+    final uid = c.auth.currentUser?.id;
     try {
       await c.from('orders').insert({
-        'user_id': uid,
+        'user_id': ?uid,
         'order_number': orderNumber,
         'status_label': statusLabel,
         'eta_label': etaLabel,
@@ -256,12 +256,49 @@ class NShopSupabaseService {
         'payment_method': paymentMethod,
         'transaction_id': transactionId,
         'customer_name': customerName,
-        'customer_email': customerEmail,
+        'customer_email': customerEmail.trim().toLowerCase(),
         'phone_number': phoneNumber,
         'shipping_address': shippingAddress,
       });
     } catch (e) {
       debugPrint('Supabase order sync error: $e');
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchUserOrders({
+    String? userId,
+    String? email,
+  }) async {
+    final c = client;
+    if (c == null) return const [];
+    try {
+      final cleanEmail = email?.trim().toLowerCase() ?? '';
+      if (userId != null && cleanEmail.isNotEmpty) {
+        final rows = await c
+            .from('orders')
+            .select()
+            .or('user_id.eq.$userId,customer_email.eq.$cleanEmail')
+            .order('created_at', ascending: false);
+        return (rows as List).cast<Map<String, dynamic>>();
+      } else if (userId != null) {
+        final rows = await c
+            .from('orders')
+            .select()
+            .eq('user_id', userId)
+            .order('created_at', ascending: false);
+        return (rows as List).cast<Map<String, dynamic>>();
+      } else if (cleanEmail.isNotEmpty) {
+        final rows = await c
+            .from('orders')
+            .select()
+            .eq('customer_email', cleanEmail)
+            .order('created_at', ascending: false);
+        return (rows as List).cast<Map<String, dynamic>>();
+      }
+      return const [];
+    } catch (e) {
+      debugPrint('Supabase fetchUserOrders error: $e');
+      return const [];
     }
   }
 

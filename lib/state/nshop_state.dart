@@ -468,6 +468,37 @@ class NShopState extends ChangeNotifier {
         ..addAll(savedIds);
     }
 
+    final userDbOrders = await NShopSupabaseService.fetchUserOrders(
+      userId: user.id,
+      email: userEmail,
+    );
+    for (final row in userDbOrders) {
+      final orderNum = row['order_number'] as String?;
+      if (orderNum == null) continue;
+      final already = _orders.any((o) => o.orderNumber == orderNum);
+      if (!already) {
+        final st = (row['status_label'] as String?) ?? 'CONFIRMED';
+        _orders.add(
+          OrderRecord(
+            orderNumber: orderNum,
+            statusLabel: st,
+            etaLabel: (row['eta_label'] as String?) ?? 'Arriving in 2 Days',
+            total: ((row['total'] as num?) ?? 0).toDouble(),
+            productName: (row['product_name'] as String?) ?? 'NShop Watch',
+            variantLabel: (row['variant_label'] as String?) ?? '',
+            imageAsset: (row['image_asset'] as String?) ??
+                'assets/images/watch_01_chrono38.png',
+            productId: (row['product_id'] as String?) ?? 'chrono-38',
+            isActive: (row['is_active'] as bool?) ??
+                (st != 'DELIVERED' && st != 'CANCELLED'),
+            paymentMethod: (row['payment_method'] as String?) ?? 'Razorpay',
+            transactionId: (row['transaction_id'] as String?) ?? '',
+            timeline: _buildTimelineForStatus(st),
+          ),
+        );
+      }
+    }
+
     final emailKey = userEmail.trim().toLowerCase();
     if (emailKey.isNotEmpty) {
       final acc = _accounts.putIfAbsent(
@@ -692,6 +723,38 @@ class NShopState extends ChangeNotifier {
     return null;
   }
 
+  /// Cross-device sign-in: checks local memory first, then Supabase Auth + DB.
+  Future<String?> signInAsync({
+    required String email,
+    required String password,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      return 'Please enter a valid email address.';
+    }
+    if (password.isEmpty) {
+      return 'Please enter your password.';
+    }
+    final localAcc = _accounts[cleanEmail];
+    if (localAcc != null) {
+      return signIn(email: cleanEmail, password: password);
+    }
+    if (NShopSupabaseService.isReady) {
+      final err = await NShopSupabaseService.signInWithEmail(
+        email: cleanEmail,
+        password: password,
+      );
+      if (err == null && NShopSupabaseService.currentUser != null) {
+        await _hydrateFromSupabaseUser(NShopSupabaseService.currentUser!);
+        profileCompleted = true;
+        notifyListeners();
+        return null;
+      }
+      if (err != null) return err;
+    }
+    return 'No account found for $cleanEmail. Switch to Create account.';
+  }
+
   Future<String?> signInWithGoogle() async {
     if (NShopSupabaseService.isReady) {
       final err = await NShopSupabaseService.signInWithGoogle();
@@ -807,6 +870,8 @@ class NShopState extends ChangeNotifier {
     return null;
   }
 
+  final List<AdminOrderRecord> _supabaseAdminOrders = [];
+
   Future<void> refreshAdminUsersFromSupabase() async {
     final rows = await NShopSupabaseService.fetchAllProfiles();
     for (final row in rows) {
@@ -832,50 +897,56 @@ class NShopState extends ChangeNotifier {
     }
 
     final dbOrders = await NShopSupabaseService.fetchAllOrders();
+    _supabaseAdminOrders.clear();
     for (final row in dbOrders) {
       final orderNum = row['order_number'] as String?;
       if (orderNum == null) continue;
       final custEmail =
           (row['customer_email'] as String?)?.trim().toLowerCase() ?? '';
-      final acc = custEmail.isNotEmpty
-          ? _accounts.putIfAbsent(
-              custEmail,
-              () => _UserAccount(
-                name: (row['customer_name'] as String?) ??
-                    custEmail.split('@').first,
-                email: custEmail,
-                password: '',
-                tier: 'TIER 1',
-              ),
-            )
-          : null;
-      if (acc != null) {
-        if ((row['phone_number'] as String?)?.isNotEmpty == true) {
-          acc.phone = row['phone_number'] as String;
-        }
-        if ((row['shipping_address'] as String?)?.isNotEmpty == true) {
-          acc.shippingAddress = row['shipping_address'] as String;
-        }
-        final exists = acc.orders.any((o) => o.orderNumber == orderNum);
-        if (!exists) {
-          final st = (row['status_label'] as String?) ?? 'CONFIRMED';
-          acc.orders.add(
-            OrderRecord(
-              orderNumber: orderNum,
-              statusLabel: st,
-              etaLabel: (row['eta_label'] as String?) ?? 'Arriving in 2 Days',
-              total: ((row['total'] as num?) ?? 0).toDouble(),
-              productName: (row['product_name'] as String?) ?? 'NShop Watch',
-              variantLabel: (row['variant_label'] as String?) ?? '',
-              imageAsset: (row['image_asset'] as String?) ??
-                  'assets/images/watch_01_chrono38.png',
-              productId: (row['product_id'] as String?) ?? 'chrono-38',
-              isActive: (row['is_active'] as bool?) ?? (st != 'DELIVERED'),
-              paymentMethod: (row['payment_method'] as String?) ?? 'Razorpay',
-              transactionId: (row['transaction_id'] as String?) ?? '',
-              timeline: _buildTimelineForStatus(st),
-            ),
-          );
+      final custName = (row['customer_name'] as String?) ??
+          (custEmail.isNotEmpty ? custEmail.split('@').first : 'Member');
+      final custPhone = (row['phone_number'] as String?) ?? '';
+      final custAddr = (row['shipping_address'] as String?) ?? '';
+      final st = (row['status_label'] as String?) ?? 'CONFIRMED';
+      final rec = OrderRecord(
+        orderNumber: orderNum,
+        statusLabel: st,
+        etaLabel: (row['eta_label'] as String?) ?? 'Arriving in 2 Days',
+        total: ((row['total'] as num?) ?? 0).toDouble(),
+        productName: (row['product_name'] as String?) ?? 'NShop Watch',
+        variantLabel: (row['variant_label'] as String?) ?? '',
+        imageAsset: (row['image_asset'] as String?) ??
+            'assets/images/watch_01_chrono38.png',
+        productId: (row['product_id'] as String?) ?? 'chrono-38',
+        isActive: (row['is_active'] as bool?) ??
+            (st != 'DELIVERED' && st != 'CANCELLED'),
+        paymentMethod: (row['payment_method'] as String?) ?? 'Razorpay',
+        transactionId: (row['transaction_id'] as String?) ?? '',
+        timeline: _buildTimelineForStatus(st),
+      );
+      _supabaseAdminOrders.add(
+        AdminOrderRecord(
+          order: rec,
+          customerName: custName,
+          customerEmail: custEmail,
+          phone: custPhone,
+          shippingAddress: custAddr,
+        ),
+      );
+      if (custEmail.isNotEmpty) {
+        final acc = _accounts.putIfAbsent(
+          custEmail,
+          () => _UserAccount(
+            name: custName,
+            email: custEmail,
+            password: '',
+            tier: 'TIER 1',
+          ),
+        );
+        if (custPhone.isNotEmpty) acc.phone = custPhone;
+        if (custAddr.isNotEmpty) acc.shippingAddress = custAddr;
+        if (!acc.orders.any((o) => o.orderNumber == orderNum)) {
+          acc.orders.add(rec);
         }
       }
     }
@@ -1332,6 +1403,11 @@ class NShopState extends ChangeNotifier {
           shippingAddress: shippingAddress,
         ),
       );
+    }
+    for (final r in _supabaseAdminOrders) {
+      if (seen.add(r.order.orderNumber)) {
+        results.add(r);
+      }
     }
     for (final a in _accounts.values) {
       for (final o in a.orders) {
