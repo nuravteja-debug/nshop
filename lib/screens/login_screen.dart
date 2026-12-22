@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/supabase_service.dart';
@@ -53,6 +54,21 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
     super.dispose();
   }
 
+  DateTime? _lastOtpSentAt;
+  String? _lastOtpEmail;
+
+  int _otpCooldownRemaining(String email) {
+    final clean = email.trim().toLowerCase();
+    if (_lastOtpSentAt == null || _lastOtpEmail != clean) return 0;
+    final elapsed = DateTime.now().difference(_lastOtpSentAt!).inSeconds;
+    return elapsed >= 60 ? 0 : 60 - elapsed;
+  }
+
+  void _recordOtpSent(String email) {
+    _lastOtpSentAt = DateTime.now();
+    _lastOtpEmail = email.trim().toLowerCase();
+  }
+
   Future<void> _submitAuth() async {
     final state = NShopScope.of(context);
     if (_isSignUp) {
@@ -63,6 +79,12 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
       );
       if (err != null) {
         setState(() => _errorMsg = err);
+        return;
+      }
+      final cooldown = _otpCooldownRemaining(_emailCtrl.text);
+      if (cooldown > 0) {
+        setState(() => _errorMsg =
+            'Please wait ${cooldown}s before requesting another OTP.');
         return;
       }
       setState(() {
@@ -76,6 +98,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
         code: code,
       );
       if (!mounted) return;
+      _recordOtpSent(_emailCtrl.text);
       setState(() => _sendingVerification = false);
       _showEmailVerificationSheet(
         expectedCode: code,
@@ -111,6 +134,10 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
             ? 'Offline preview code: $activeCode'
             : 'Could not send email ($emailErr). Check Resend domain/key.');
 
+    int cooldownSeconds = 60;
+    Timer? cooldownTimer;
+    bool timerStarted = false;
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -125,7 +152,22 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
         ),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
+        builder: (ctx, setSheetState) {
+          if (!timerStarted) {
+            timerStarted = true;
+            cooldownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+              if (!ctx.mounted) {
+                t.cancel();
+                return;
+              }
+              if (cooldownSeconds > 0) {
+                setSheetState(() => cooldownSeconds--);
+              } else {
+                t.cancel();
+              }
+            });
+          }
+          return Padding(
           padding: EdgeInsets.fromLTRB(
             NShopSpacing.pageMargin,
             NShopSpacing.gutterLg,
@@ -208,32 +250,41 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
               ),
               const SizedBox(height: NShopSpacing.gutterSm),
               NShopSecondaryButton(
-                label: 'Resend verification code',
-                onTap: () async {
-                  final nextCode =
-                      (100000 + Random.secure().nextInt(900000)).toString();
-                  final resendErr =
-                      await NShopSupabaseService.sendVerificationEmail(
-                    to: _emailCtrl.text.trim(),
-                    customerName: _nameCtrl.text.trim(),
-                    code: nextCode,
-                  );
-                  setSheetState(() {
-                    activeCode = nextCode;
-                    sheetError = null;
-                    statusMsg = resendErr == null
-                        ? 'New verification code sent to ${_emailCtrl.text.trim()}'
-                        : (NShopSupabaseService.client == null
-                            ? 'Offline preview code: $activeCode'
-                            : 'Resend failed ($resendErr)');
-                  });
-                },
+                label: cooldownSeconds > 0
+                    ? 'Resend OTP (${cooldownSeconds}s)'
+                    : 'Resend verification code',
+                onTap: cooldownSeconds > 0
+                    ? () {}
+                    : () async {
+                        final nextCode = (100000 + Random.secure().nextInt(900000))
+                            .toString();
+                        final resendErr =
+                            await NShopSupabaseService.sendVerificationEmail(
+                          to: _emailCtrl.text.trim(),
+                          customerName: _nameCtrl.text.trim(),
+                          code: nextCode,
+                        );
+                        _recordOtpSent(_emailCtrl.text);
+                        cooldownTimer?.cancel();
+                        setSheetState(() {
+                          activeCode = nextCode;
+                          sheetError = null;
+                          cooldownSeconds = 60;
+                          timerStarted = false;
+                          statusMsg = resendErr == null
+                              ? 'New OTP sent to ${_emailCtrl.text.trim()}'
+                              : (NShopSupabaseService.client == null
+                                  ? 'Offline preview code: $activeCode'
+                                  : 'Resend failed ($resendErr)');
+                        });
+                      },
               ),
             ],
           ),
-        ),
+        );
+        },
       ),
-    );
+    ).whenComplete(() => cooldownTimer?.cancel());
   }
 
   void _navigateHome(String message) {
@@ -260,6 +311,24 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
     String? statusMsg;
     String? sentCode;
     bool sending = false;
+    int cooldownSeconds = 0;
+    Timer? cooldownTimer;
+
+    void startCooldown(StateSetter setSheetState, BuildContext sheetCtx) {
+      cooldownTimer?.cancel();
+      cooldownSeconds = 60;
+      cooldownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!sheetCtx.mounted) {
+          t.cancel();
+          return;
+        }
+        if (cooldownSeconds > 0) {
+          setSheetState(() => cooldownSeconds--);
+        } else {
+          t.cancel();
+        }
+      });
+    }
 
     showModalBottomSheet<void>(
       context: context,
@@ -292,7 +361,8 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Reset password', style: NShopTextStyles.headlineSm),
+                      Text('Reset password · OTP',
+                          style: NShopTextStyles.headlineSm),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
                         icon: const Icon(Icons.close_rounded),
@@ -321,7 +391,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                   ],
                   if (codeSent) ...[
                     const SizedBox(height: NShopSpacing.gutterMd),
-                    Text('6-digit reset code', style: NShopTextStyles.labelMd),
+                    Text('6-digit OTP code', style: NShopTextStyles.labelMd),
                     const SizedBox(height: NShopSpacing.gutterXs),
                     TextField(
                       controller: codeCtrl,
@@ -356,10 +426,10 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                   const SizedBox(height: NShopSpacing.gutterLg),
                   NShopPrimaryButton(
                     label: sending
-                        ? 'Sending code...'
+                        ? 'Sending OTP...'
                         : (codeSent
-                            ? 'Verify & update password'
-                            : 'Send reset code'),
+                            ? 'Verify OTP & update password'
+                            : 'Send OTP code'),
                     onTap: sending
                         ? () {}
                         : () async {
@@ -369,6 +439,13 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                                   !email.contains('.')) {
                                 setSheetState(() => sheetError =
                                     'Please enter a valid email address.');
+                                return;
+                              }
+                              final existingCooldown =
+                                  _otpCooldownRemaining(email);
+                              if (existingCooldown > 0) {
+                                setSheetState(() => sheetError =
+                                    'Please wait ${existingCooldown}s before requesting another OTP.');
                                 return;
                               }
                               setSheetState(() {
@@ -384,11 +461,14 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                                 customerName: email.split('@').first,
                                 code: code,
                               );
+                              _recordOtpSent(email);
+                              if (!ctx.mounted) return;
+                              startCooldown(setSheetState, ctx);
                               setSheetState(() {
                                 sending = false;
                                 sentCode = code;
                                 statusMsg = err == null
-                                    ? 'Reset code sent via Resend to $email'
+                                    ? 'OTP sent via Resend to $email'
                                     : (NShopSupabaseService.client == null
                                         ? 'Offline preview code: $code'
                                         : 'Could not send email ($err)');
@@ -397,8 +477,8 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                             }
 
                             if (codeCtrl.text.trim() != sentCode) {
-                              setSheetState(() =>
-                                  sheetError = 'Invalid reset code.');
+                              setSheetState(
+                                  () => sheetError = 'Invalid OTP code.');
                               return;
                             }
                             final err = NShopScope.of(context).resetPassword(
@@ -419,13 +499,47 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                             );
                           },
                   ),
+                  if (codeSent) ...[
+                    const SizedBox(height: NShopSpacing.gutterSm),
+                    NShopSecondaryButton(
+                      label: cooldownSeconds > 0
+                          ? 'Resend OTP (${cooldownSeconds}s)'
+                          : 'Resend OTP code',
+                      onTap: cooldownSeconds > 0
+                          ? () {}
+                          : () async {
+                              final email = resetEmailCtrl.text.trim();
+                              final nextCode =
+                                  (100000 + Random.secure().nextInt(900000))
+                                      .toString();
+                              final resendErr = await NShopSupabaseService
+                                  .sendVerificationEmail(
+                                to: email,
+                                customerName: email.split('@').first,
+                                code: nextCode,
+                              );
+                              _recordOtpSent(email);
+                              if (!ctx.mounted) return;
+                              startCooldown(setSheetState, ctx);
+                              setSheetState(() {
+                                sentCode = nextCode;
+                                sheetError = null;
+                                statusMsg = resendErr == null
+                                    ? 'New OTP sent to $email'
+                                    : (NShopSupabaseService.client == null
+                                        ? 'Offline preview code: $nextCode'
+                                        : 'Resend failed ($resendErr)');
+                              });
+                            },
+                    ),
+                  ],
                 ],
               ),
             );
           },
         );
       },
-    );
+    ).whenComplete(() => cooldownTimer?.cancel());
   }
 
   @override
