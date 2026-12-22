@@ -301,6 +301,27 @@ class NShopSettingsScreen extends StatelessWidget {
                               value: state.restockAlerts,
                               onChanged: state.toggleRestockAlerts,
                             ),
+                            const Divider(
+                                height: 1, color: NShopColors.outlineVariant),
+                            _SwitchRow(
+                              title: 'Browser & device notifications',
+                              subtitle: 'Price drops, new drops & order status',
+                              value: state.pushNotificationsEnabled,
+                              onChanged: (_) async {
+                                final ok =
+                                    await state.enablePushNotifications();
+                                if (!context.mounted) return;
+                                showNShopToast(
+                                  context,
+                                  ok
+                                      ? 'Notifications enabled'
+                                      : 'Enable notifications in browser/device settings',
+                                  icon: ok
+                                      ? Icons.notifications_active_outlined
+                                      : Icons.notifications_off_outlined,
+                                );
+                              },
+                            ),
                           ],
                         ),
                       ),

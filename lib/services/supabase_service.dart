@@ -506,4 +506,19 @@ class NShopSupabaseService {
       debugPrint('Supabase deleteCoupon error: $e');
     }
   }
+
+  static Future<List<Map<String, dynamic>>> fetchAllProfiles() async {
+    final c = client;
+    if (c == null) return const [];
+    try {
+      final rows = await c
+          .from('profiles')
+          .select()
+          .order('created_at', ascending: false);
+      return (rows as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      debugPrint('Supabase fetchAllProfiles error: $e');
+      return const [];
+    }
+  }
 }

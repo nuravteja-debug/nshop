@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/nshop_models.dart';
+import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/nshop_theme.dart';
 
@@ -382,6 +383,7 @@ class NShopState extends ChangeNotifier {
   bool orderSmsUpdates = true;
   bool restockAlerts = false;
   bool faceIdSignIn = true;
+  bool pushNotificationsEnabled = NShopNotificationService.permissionGranted;
 
   // User profile & wallet (populated from real login / profile setup)
   bool isSignedIn = false;
@@ -465,6 +467,35 @@ class NShopState extends ChangeNotifier {
         ..clear()
         ..addAll(savedIds);
     }
+
+    final emailKey = userEmail.trim().toLowerCase();
+    if (emailKey.isNotEmpty) {
+      final acc = _accounts.putIfAbsent(
+        emailKey,
+        () => _UserAccount(
+          name: userName,
+          email: emailKey,
+          password: '',
+          tier: userTier,
+        ),
+      );
+      acc.name = userName;
+      acc.phone = phoneNumber;
+      acc.shippingAddress = shippingAddress;
+      acc.city = city;
+      acc.profileCompleted = profileCompleted;
+      final alreadyLogged = loginHistory.any((l) =>
+          l.email.toLowerCase() == emailKey &&
+          l.method == (isInitialSession ? 'Session Refresh' : 'Google / OAuth'));
+      if (!alreadyLogged) {
+        _recordLogin(
+          name: userName,
+          email: emailKey,
+          method: isInitialSession ? 'Session Refresh' : 'Google / OAuth',
+        );
+      }
+    }
+
     isSignedIn = true;
     notifyListeners();
   }
@@ -759,8 +790,48 @@ class NShopState extends ChangeNotifier {
       return 'Invalid admin password.';
     }
     isAdmin = true;
+    _recordLogin(
+      name: 'Admin Studio',
+      email: adminEmail,
+      method: 'Admin Login',
+    );
+    refreshAdminUsersFromSupabase();
     notifyListeners();
     return null;
+  }
+
+  Future<void> refreshAdminUsersFromSupabase() async {
+    final rows = await NShopSupabaseService.fetchAllProfiles();
+    if (rows.isEmpty) return;
+    for (final row in rows) {
+      final email = (row['email'] as String?)?.trim().toLowerCase() ?? '';
+      if (email.isEmpty) continue;
+      final acc = _accounts.putIfAbsent(
+        email,
+        () => _UserAccount(
+          name: (row['full_name'] as String?) ?? email.split('@').first,
+          email: email,
+          password: '',
+          tier: (row['tier'] as String?) ?? 'TIER 1',
+        ),
+      );
+      acc.name = (row['full_name'] as String?) ?? acc.name;
+      acc.phone = (row['phone_number'] as String?) ?? acc.phone;
+      acc.city = (row['city'] as String?) ?? acc.city;
+      acc.shippingAddress =
+          (row['shipping_address'] as String?) ?? acc.shippingAddress;
+      if (acc.phone.isNotEmpty || acc.shippingAddress.isNotEmpty) {
+        acc.profileCompleted = true;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<bool> enablePushNotifications() async {
+    final ok = await NShopNotificationService.requestPermission();
+    pushNotificationsEnabled = ok;
+    notifyListeners();
+    return ok;
   }
 
   void signOutAdmin() {
@@ -998,6 +1069,10 @@ class NShopState extends ChangeNotifier {
           icon: Icons.check_circle_outline_rounded,
           tone: NotificationTone.primary,
         ),
+      );
+      NShopNotificationService.notify(
+        title: 'Order $newOrderNum Confirmed',
+        body: '${first.product.name} (${formatInr(totalPaid)}) is being prepared.',
       );
       NShopSupabaseService.syncOrder(
         orderNumber: newOrderNum,
@@ -1291,6 +1366,12 @@ class NShopState extends ChangeNotifier {
           tone: NotificationTone.primary,
         ),
       );
+      NShopNotificationService.notify(
+        title: 'Order $orderNumber · $normalized',
+        body: normalized == 'DELIVERED'
+            ? '${updatedOrder.productName} has been delivered.'
+            : '${updatedOrder.productName} is now $normalized.',
+      );
       if ((normalized == 'DELIVERED' || normalized == 'CANCELLED') &&
           targetEmail.isNotEmpty) {
         NShopSupabaseService.sendOrderConfirmationEmail(
@@ -1314,7 +1395,28 @@ class NShopState extends ChangeNotifier {
   void updateProduct(Product updated) {
     final idx = products.indexWhere((p) => p.id == updated.id);
     if (idx == -1) return;
+    final old = products[idx];
     products[idx] = updated;
+    if (updated.price != old.price) {
+      final isDrop = updated.price < old.price;
+      final title = isDrop
+          ? 'Price Drop · ${updated.name}'
+          : 'Price Updated · ${updated.name}';
+      final body =
+          'Now ${formatInr(updated.price)} (was ${formatInr(old.price)}).';
+      notifications.insert(
+        0,
+        AppNotification(
+          id: 'price-${updated.id}-${DateTime.now().millisecondsSinceEpoch}',
+          title: title,
+          body: body,
+          timeAgo: 'Just now',
+          icon: isDrop ? Icons.trending_down_rounded : Icons.sell_outlined,
+          tone: isDrop ? NotificationTone.secondary : NotificationTone.primary,
+        ),
+      );
+      NShopNotificationService.notify(title: title, body: body);
+    }
     for (var i = 0; i < _bagItems.length; i++) {
       if (_bagItems[i].product.id == updated.id) {
         _bagItems[i] = BagItem(
@@ -1389,6 +1491,21 @@ class NShopState extends ChangeNotifier {
   /// Admin: add a new timepiece to the live catalog.
   void addProduct(Product product) {
     products.add(product);
+    notifications.insert(
+      0,
+      AppNotification(
+        id: 'new-${product.id}',
+        title: 'New Arrival · ${product.name}',
+        body: '${product.subtitle} · ${formatInr(product.price)}',
+        timeAgo: 'Just now',
+        icon: Icons.watch_outlined,
+        tone: NotificationTone.primary,
+      ),
+    );
+    NShopNotificationService.notify(
+      title: 'New Arrival · ${product.name}',
+      body: '${product.subtitle} · ${formatInr(product.price)}',
+    );
     NShopSupabaseService.upsertProductInDb(product);
     notifyListeners();
   }
