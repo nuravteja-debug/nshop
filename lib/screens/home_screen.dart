@@ -118,7 +118,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
 
         Expanded(
           child: NShopResponsiveFrame(
-            maxWidth: 1040,
+            maxWidth: 1120,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 NShopSpacing.pageMargin,
@@ -129,72 +129,61 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                // Editorial Hero Drop Card
-                NShopStaggerEntrance(
-                  index: 0,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: NShopColors.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
-                      border: Border.all(
-                        color: NShopColors.onSurface,
-                        width: NShopSpacing.borderWidth,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Stack(
-                          children: [
-                            const AspectRatio(
-                              aspectRatio: 16 / 10,
-                              child: NShopHeroImage(
-                                assetPath: 'assets/images/hero_drop_banner.jpg',
-                              ),
+                  // Editorial Hero Drop Card (Split on Website, Stacked on Mobile)
+                  NShopStaggerEntrance(
+                    index: 0,
+                    child: LayoutBuilder(
+                      builder: (context, heroConstraints) {
+                        final isDesktopHero = heroConstraints.maxWidth >= 720;
+                        final badge = Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NShopSpacing.gutterSm,
+                            vertical: NShopSpacing.gutterXs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NShopColors.secondary,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radiusFull),
+                          ),
+                          child: Text(
+                            'DROP 04 · LIVE',
+                            style: NShopTextStyles.labelSm.copyWith(
+                              color: NShopColors.onSecondary,
                             ),
-                            Positioned(
-                              top: NShopSpacing.gutterMd,
-                              left: NShopSpacing.gutterMd,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: NShopSpacing.gutterSm,
-                                  vertical: NShopSpacing.gutterXs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: NShopColors.secondary,
-                                  borderRadius: BorderRadius.circular(
-                                      NShopSpacing.radiusFull),
-                                ),
-                                child: Text(
-                                  'DROP 04 · LIVE',
-                                  style: NShopTextStyles.labelSm.copyWith(
-                                    color: NShopColors.onSecondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                          ),
+                        );
+
+                        final copyBlock = Padding(
+                          padding: EdgeInsets.all(
+                            isDesktopHero
+                                ? NShopSpacing.section
+                                : NShopSpacing.gutterLg,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              if (isDesktopHero) ...[
+                                badge,
+                                const SizedBox(height: NShopSpacing.gutterLg),
+                              ],
                               Text(
                                 'Forest & Studio Essentials',
-                                style: NShopTextStyles.displayLgMobile,
+                                style: isDesktopHero
+                                    ? NShopTextStyles.displayLg
+                                    : NShopTextStyles.displayLgMobile,
                               ),
-                              const SizedBox(height: NShopSpacing.gutterXs),
+                              const SizedBox(height: NShopSpacing.gutterSm),
                               Text(
                                 'Four tactile releases engineered for daily transit.',
                                 style: NShopTextStyles.bodyMd.copyWith(
                                   color: NShopColors.onSurfaceVariant,
                                 ),
                               ),
-                              const SizedBox(height: NShopSpacing.gutterMd),
+                              const SizedBox(height: NShopSpacing.gutterLg),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Flexible(
                                     child: Text(
@@ -212,17 +201,73 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                       horizontal: NShopSpacing.gutterLg,
                                       vertical: NShopSpacing.gutterSm,
                                     ),
-                                    onTap: () => _openProduct(state.products.first),
+                                    onTap: () =>
+                                        _openProduct(state.products.first),
                                   ),
                                 ],
                               ),
                             ],
                           ),
-                        ),
-                      ],
+                        );
+
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLowest,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.onSurface,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: isDesktopHero
+                              ? IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(flex: 5, child: copyBlock),
+                                      const Expanded(
+                                        flex: 6,
+                                        child: AspectRatio(
+                                          aspectRatio: 16 / 10,
+                                          child: NShopHeroImage(
+                                            assetPath:
+                                                'assets/images/hero_drop_banner.jpg',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Stack(
+                                      children: [
+                                        const AspectRatio(
+                                          aspectRatio: 16 / 10,
+                                          child: NShopHeroImage(
+                                            assetPath:
+                                                'assets/images/hero_drop_banner.jpg',
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: NShopSpacing.gutterMd,
+                                          left: NShopSpacing.gutterMd,
+                                          child: badge,
+                                        ),
+                                      ],
+                                    ),
+                                    copyBlock,
+                                  ],
+                                ),
+                        );
+                      },
                     ),
                   ),
-                ),
 
                 const SizedBox(height: NShopSpacing.gutterXl),
 
@@ -346,6 +391,91 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                           );
                         },
                       ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: NShopSpacing.section),
+
+                // Editorial Studio Craft Strip & Website Footer
+                LayoutBuilder(
+                  builder: (context, footerConstraints) {
+                    final wide = footerConstraints.maxWidth >= 720;
+                    const pillars = [
+                      (
+                        Icons.local_shipping_outlined,
+                        '2-Day Express',
+                        'Complimentary courier on orders over \$150.'
+                      ),
+                      (
+                        Icons.verified_outlined,
+                        'Numbered Drop 04',
+                        'Small-batch footwear, audio, and technical carry.'
+                      ),
+                      (
+                        Icons.autorenew_rounded,
+                        '30-Day Returns',
+                        'Free studio exchanges in original packaging.'
+                      ),
+                    ];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (wide)
+                          Row(
+                            children: pillars
+                                .map((p) => Expanded(
+                                      child: Padding(
+                                        padding: EdgeInsets.only(
+                                          right: p == pillars.last
+                                              ? 0
+                                              : NShopSpacing.gutterMd,
+                                        ),
+                                        child: _StudioPillarCard(
+                                          icon: p.$1,
+                                          title: p.$2,
+                                          subtitle: p.$3,
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          )
+                        else
+                          Column(
+                            children: pillars
+                                .map((p) => Padding(
+                                      padding: const EdgeInsets.only(
+                                          bottom: NShopSpacing.gutterSm),
+                                      child: _StudioPillarCard(
+                                        icon: p.$1,
+                                        title: p.$2,
+                                        subtitle: p.$3,
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        const Divider(color: NShopColors.outlineVariant),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'NShop Studio · San Francisco · Drop 04',
+                                overflow: TextOverflow.ellipsis,
+                                style: NShopTextStyles.bodySm,
+                              ),
+                            ),
+                            Text(
+                              '© 2026 NShop',
+                              style: NShopTextStyles.labelSm.copyWith(
+                                color: NShopColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -517,6 +647,50 @@ class _ProductGridCardState extends State<_ProductGridCard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StudioPillarCard extends StatelessWidget {
+  const _StudioPillarCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: NShopColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(NShopSpacing.radius),
+        border: Border.all(
+          color: NShopColors.outlineVariant,
+          width: NShopSpacing.borderWidth,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: NShopColors.primary),
+          const SizedBox(width: NShopSpacing.gutterMd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: NShopTextStyles.titleMd),
+                const SizedBox(height: 2),
+                Text(subtitle, style: NShopTextStyles.bodySm),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,11 +1,11 @@
 {
-    "name": "nshoping",
-    "short_name": "nshoping",
+    "name": "NShop",
+    "short_name": "NShop",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FBF9F6",
+    "theme_color": "#002B1E",
+    "description": "NShop — Curated sneakers, studio audio, technical outerwear, and everyday carry.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

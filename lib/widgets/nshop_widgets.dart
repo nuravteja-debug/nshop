@@ -452,6 +452,8 @@ class NShopTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = NShopScope.of(context);
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
+
     return Container(
       decoration: const BoxDecoration(
         color: NShopColors.surface,
@@ -462,53 +464,148 @@ class NShopTopBar extends StatelessWidget {
           ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: NShopSpacing.pageMargin,
-        vertical: NShopSpacing.gutterMd,
+      child: NShopResponsiveFrame(
+        maxWidth: 1120,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: NShopSpacing.pageMargin,
+            vertical: NShopSpacing.gutterMd,
+          ),
+          child: Row(
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => state.setTab(0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        borderRadius:
+                            BorderRadius.circular(NShopSpacing.radius),
+                        border: Border.all(
+                          color: NShopColors.onSurface,
+                          width: NShopSpacing.borderWidth,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset('assets/images/nshop_logo.jpg',
+                          fit: BoxFit.cover),
+                    ),
+                    const SizedBox(width: NShopSpacing.gutterSm),
+                    Text(title, style: NShopTextStyles.headlineSm),
+                  ],
+                ),
+              ),
+              if (isWide) ...[
+                const SizedBox(width: NShopSpacing.section),
+                _WebNavLink(
+                  label: 'Storefront',
+                  selected: state.currentTabIndex == 0,
+                  onTap: () => state.setTab(0),
+                ),
+                const SizedBox(width: NShopSpacing.gutterXl),
+                _WebNavLink(
+                  label: 'Drop 04',
+                  selected: state.currentTabIndex == 1,
+                  onTap: () => state.setTab(1),
+                ),
+                const SizedBox(width: NShopSpacing.gutterXl),
+                _WebNavLink(
+                  label: 'Saved (${state.wishlistProducts.length})',
+                  selected: state.currentTabIndex == 2,
+                  onTap: () => state.setTab(2),
+                ),
+                const SizedBox(width: NShopSpacing.gutterXl),
+                _WebNavLink(
+                  label: 'Account',
+                  selected: state.currentTabIndex == 3,
+                  onTap: () => state.setTab(3),
+                ),
+              ],
+              const Spacer(),
+              if (onSearchTap != null) ...[
+                NShopIconButton(
+                  icon: Icons.search_rounded,
+                  tooltip: 'Search catalog',
+                  onTap: onSearchTap!,
+                ),
+                const SizedBox(width: NShopSpacing.gutterSm),
+              ],
+              if (showNotifications && onNotificationsTap != null) ...[
+                NShopIconButton(
+                  icon: Icons.notifications_outlined,
+                  tooltip: 'Notifications',
+                  badgeCount: state.unreadNotificationCount,
+                  onTap: onNotificationsTap!,
+                ),
+                const SizedBox(width: NShopSpacing.gutterSm),
+              ],
+              if (onBagTap != null)
+                NShopIconButton(
+                  icon: Icons.shopping_bag_outlined,
+                  tooltip: 'Shopping bag',
+                  badgeCount: state.bagCount,
+                  onTap: onBagTap!,
+                ),
+            ],
+          ),
+        ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(NShopSpacing.radius),
-              border: Border.all(
-                color: NShopColors.onSurface,
-                width: NShopSpacing.borderWidth,
+    );
+  }
+}
+
+class _WebNavLink extends StatefulWidget {
+  const _WebNavLink({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_WebNavLink> createState() => _WebNavLinkState();
+}
+
+class _WebNavLinkState extends State<_WebNavLink> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.selected || _hovered;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.label,
+              style: NShopTextStyles.labelLg.copyWith(
+                color: active
+                    ? NShopColors.primary
+                    : NShopColors.onSurfaceVariant,
               ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset('assets/images/nshop_logo.jpg', fit: BoxFit.cover),
-          ),
-          const SizedBox(width: NShopSpacing.gutterSm),
-          Text(title, style: NShopTextStyles.headlineSm),
-          const Spacer(),
-          if (onSearchTap != null) ...[
-            NShopIconButton(
-              icon: Icons.search_rounded,
-              tooltip: 'Search catalog',
-              onTap: onSearchTap!,
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: NShopMotion.stateChange,
+              height: 2,
+              width: widget.selected ? 24 : (_hovered ? 16 : 0),
+              color: NShopColors.primary,
             ),
-            const SizedBox(width: NShopSpacing.gutterSm),
           ],
-          if (showNotifications && onNotificationsTap != null) ...[
-            NShopIconButton(
-              icon: Icons.notifications_outlined,
-              tooltip: 'Notifications',
-              badgeCount: state.unreadNotificationCount,
-              onTap: onNotificationsTap!,
-            ),
-            const SizedBox(width: NShopSpacing.gutterSm),
-          ],
-          if (onBagTap != null)
-            NShopIconButton(
-              icon: Icons.shopping_bag_outlined,
-              tooltip: 'Shopping bag',
-              badgeCount: state.bagCount,
-              onTap: onBagTap!,
-            ),
-        ],
+        ),
       ),
     );
   }
