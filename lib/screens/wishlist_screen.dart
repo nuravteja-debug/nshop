@@ -166,7 +166,7 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
                                                             .titleMd,
                                                       ),
                                                       Text(
-                                                        '\$${product.price.toStringAsFixed(2)}',
+                                                        formatInr(product.price),
                                                         style: NShopTextStyles
                                                             .monoMd,
                                                       ),

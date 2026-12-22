@@ -298,10 +298,10 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                     Expanded(
                                       child: _DeliverySpeedCard(
                                         title: 'Same-Day',
-                                        price: '\$18.00',
-                                        selected: _shippingFee == 18,
+                                        price: formatInr(499),
+                                        selected: _shippingFee == 499,
                                         onTap: () =>
-                                            setState(() => _shippingFee = 18),
+                                            setState(() => _shippingFee = 499),
                                       ),
                                     ),
                                   ],
@@ -458,7 +458,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                     icon: Icons.qr_code_2_rounded,
                                     title: 'NShop Wallet & UPI',
                                     subtitle:
-                                        'Balance: \$${state.walletBalance.toStringAsFixed(2)}',
+                                        'Balance: ${formatInr(state.walletBalance)}',
                                     badge: 'INSTANT',
                                     iconColor: NShopColors.primary,
                                   ),
@@ -494,7 +494,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '\$${itemsTotal.toStringAsFixed(2)}',
+                                      formatInr(itemsTotal),
                                       style: NShopTextStyles.monoMd,
                                     ),
                                   ],
@@ -513,7 +513,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                     Text(
                                       _shippingFee == 0
                                           ? 'FREE'
-                                          : '\$${_shippingFee.toStringAsFixed(2)}',
+                                          : formatInr(_shippingFee),
                                       style: NShopTextStyles.monoMd.copyWith(
                                         color: NShopColors.primary,
                                       ),
@@ -530,7 +530,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                     Text('Total due',
                                         style: NShopTextStyles.titleMd),
                                     Text(
-                                      '\$${totalDue.toStringAsFixed(2)}',
+                                      formatInr(totalDue),
                                       style: NShopTextStyles.monoHeadlineSm,
                                     ),
                                   ],
@@ -560,14 +560,14 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                   vertical: NShopSpacing.gutterMd,
                 ),
                 child: NShopPrimaryButton(
-                  label: 'Pay \$${totalDue.toStringAsFixed(2)}',
+                  label: 'Pay ${formatInr(totalDue)}',
                   leadingIcon: Icons.lock_outline_rounded,
                   onTap: () {
                     final payWallet = _paymentMethod == _PaymentMethod.wallet;
                     if (payWallet && state.walletBalance < totalDue) {
                       showNShopToast(
                         context,
-                        'Insufficient wallet balance (\$${state.walletBalance.toStringAsFixed(2)})',
+                        'Insufficient wallet balance (${formatInr(state.walletBalance)})',
                         icon: Icons.error_outline_rounded,
                       );
                       return;

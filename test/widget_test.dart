@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nshoping/main.dart';
 
 void main() {
-  testWidgets('NShop Horology opens on Home product storefront with showcase and auth',
+  testWidgets('NShop Horology opens on landing showcase with Skip, INR formatting, and auth',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 884);
     tester.view.devicePixelRatio = 1.0;
@@ -13,20 +13,33 @@ void main() {
     await tester.pumpWidget(const NShopApp());
     await tester.pump(const Duration(milliseconds: 800));
 
-    // Opens directly on Home Product Storefront
-    expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
-    expect(find.text('10 ITEMS'), findsOneWidget);
-    expect(find.text('Chrono 38'), findsOneWidget);
-
-    // Open full-page scroll-animated watch showcase
-    await tester.tap(find.text('3D Showcase'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    // Opens first on the full-page scroll-animated landing showcase with Skip and INR price
     expect(find.text('Scroll for next timepiece'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Chrono 38'), findsOneWidget);
+    expect(find.textContaining('₹32,000'), findsOneWidget);
+
+    // Scroll vertically to reveal next watch with animated text
     await tester.drag(find.byType(PageView), const Offset(0, -500));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Meridian 40'), findsOneWidget);
+    expect(find.textContaining('₹48,000'), findsOneWidget);
+
+    // Tap Skip to enter Home Product Storefront directly
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
+    expect(find.text('10 ITEMS'), findsOneWidget);
+    expect(find.text('₹32,000'), findsOneWidget);
+
+    // Return to 3D Showcase from storefront, then tap Sign in
+    await tester.tap(find.text('3D Showcase'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Scroll for next timepiece'), findsOneWidget);
 
     // Tap Sign in from showcase
     await tester.tap(find.text('Sign in'));

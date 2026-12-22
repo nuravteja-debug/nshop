@@ -13,7 +13,7 @@ class NShopSearchScreen extends StatefulWidget {
 
 class _NShopSearchScreenState extends State<NShopSearchScreen> {
   final _searchCtrl = TextEditingController();
-  double _maxPrice = 999;
+  double _maxPrice = 999999;
 
   static const _trending = [
     ('Chrono 38', 'Chrono'),
@@ -23,9 +23,9 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
   ];
 
   static const _priceCeilings = [
-    ('All', 999.0),
-    ('Under \$350', 350.0),
-    ('Under \$450', 450.0),
+    ('All', 999999.0),
+    ('Under ₹35,000', 35000.0),
+    ('Under ₹45,000', 45000.0),
   ];
 
   @override
@@ -172,7 +172,7 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                               return Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.only(
-                                    right: item.$2 == 450.0
+                                    right: item.$2 == 45000.0
                                         ? 0
                                         : NShopSpacing.gutterSm,
                                   ),
@@ -280,7 +280,7 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '\$${p.price.toStringAsFixed(0)}',
+                                  formatInr(p.price),
                                   style: NShopTextStyles.monoMd,
                                 ),
                               ],

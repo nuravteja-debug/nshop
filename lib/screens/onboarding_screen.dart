@@ -101,6 +101,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                         index: index,
                         totalCount: watches.length,
                         isWide: isWide,
+                        delta: delta,
                         scale: scale,
                         opacity: opacity,
                         translateY: translateY,
@@ -203,6 +204,23 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                             ],
                             NShopPressScale(
                               pressedScale: 0.96,
+                              onTap: _enterStorefront,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: NShopSpacing.gutterMd,
+                                  vertical: NShopSpacing.gutterSm,
+                                ),
+                                child: Text(
+                                  'Skip',
+                                  style: NShopTextStyles.labelMd.copyWith(
+                                    color: NShopColors.onPrimaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: NShopSpacing.gutterXs),
+                            NShopPressScale(
+                              pressedScale: 0.96,
                               onTap: _goToLogin,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
@@ -287,6 +305,7 @@ class _CenteredWatchSlide extends StatelessWidget {
     required this.index,
     required this.totalCount,
     required this.isWide,
+    required this.delta,
     required this.scale,
     required this.opacity,
     required this.translateY,
@@ -300,6 +319,7 @@ class _CenteredWatchSlide extends StatelessWidget {
   final int index;
   final int totalCount;
   final bool isWide;
+  final double delta;
   final double scale;
   final double opacity;
   final double translateY;
@@ -379,35 +399,48 @@ class _CenteredWatchSlide extends StatelessWidget {
 
                   const SizedBox(height: NShopSpacing.gutterMd),
 
-                  // Watch Name & Price
-                  Text(
-                    watch.name,
-                    textAlign: TextAlign.center,
-                    style: (isWide
-                            ? NShopTextStyles.displayLg
-                            : NShopTextStyles.headlineLg)
-                        .copyWith(color: NShopColors.onPrimary),
+                  // Watch Name & Price with scroll-linked parallax & tracking animation
+                  Transform.translate(
+                    offset: Offset(delta * -38, delta * 24),
+                    child: Text(
+                      watch.name,
+                      textAlign: TextAlign.center,
+                      style: (isWide
+                              ? NShopTextStyles.displayLg
+                              : NShopTextStyles.headlineLg)
+                          .copyWith(
+                        color: NShopColors.onPrimary,
+                        letterSpacing:
+                            -0.6 + ((1.0 - delta.abs().clamp(0.0, 1.0)) * 0.8),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: NShopSpacing.gutterXs),
-                  Text(
-                    '\$${watch.price.toStringAsFixed(0)} · ${watch.sizes.join(' / ')} · ★ ${watch.rating} (${watch.reviewCount})',
-                    textAlign: TextAlign.center,
-                    style: NShopTextStyles.monoMd.copyWith(
-                      color: NShopColors.onPrimaryContainer,
+                  Transform.translate(
+                    offset: Offset(delta * 32, delta * 18),
+                    child: Text(
+                      '${formatInr(watch.price)} · ${watch.sizes.join(' / ')} · ★ ${watch.rating} (${watch.reviewCount})',
+                      textAlign: TextAlign.center,
+                      style: NShopTextStyles.monoMd.copyWith(
+                        color: NShopColors.onPrimaryContainer,
+                      ),
                     ),
                   ),
                   const SizedBox(height: NShopSpacing.gutterXs),
 
-                  // Watch Craft & Materials Detail
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Text(
-                      watch.materialsDescription,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: NShopTextStyles.bodySm.copyWith(
-                        color: NShopColors.onPrimary.withValues(alpha: 0.86),
+                  // Watch Craft & Materials Detail with scroll-linked vertical glide
+                  Transform.translate(
+                    offset: Offset(0, delta * 34),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Text(
+                        watch.materialsDescription,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: NShopTextStyles.bodySm.copyWith(
+                          color: NShopColors.onPrimary.withValues(alpha: 0.86),
+                        ),
                       ),
                     ),
                   ),

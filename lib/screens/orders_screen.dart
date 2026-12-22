@@ -136,7 +136,7 @@ class _ActiveOrderCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '\$${order.total.toStringAsFixed(2)}',
+                formatInr(order.total),
                 style: NShopTextStyles.monoMd,
               ),
             ],
@@ -262,7 +262,7 @@ class _PastOrderCard extends StatelessWidget {
                 ],
               ),
               Text(
-                '\$${order.total.toStringAsFixed(2)}',
+                formatInr(order.total),
                 style: NShopTextStyles.monoMd,
               ),
             ],

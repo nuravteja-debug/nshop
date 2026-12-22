@@ -306,7 +306,7 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                                   ),
                                   const SizedBox(width: NShopSpacing.gutterMd),
                                   Text(
-                                    '\$${product.price.toStringAsFixed(0)}',
+                                    formatInr(product.price),
                                     style: NShopTextStyles.monoHeadlineMd,
                                   ),
                                 ],
@@ -564,7 +564,7 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                     children: [
                       Text('Total', style: NShopTextStyles.bodySm),
                       Text(
-                        '\$${product.price.toStringAsFixed(2)}',
+                        formatInr(product.price),
                         style: NShopTextStyles.monoHeadlineSm,
                       ),
                     ],

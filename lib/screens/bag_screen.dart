@@ -126,7 +126,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                                     child: Text(
                                       state.hasFreeShipping
                                           ? 'Free 2-day express courier unlocked'
-                                          : 'Add \$${(state.freeShippingThreshold - state.bagSubtotal).toStringAsFixed(2)} more for free express courier',
+                                          : 'Add ${formatInr(state.freeShippingThreshold - state.bagSubtotal)} more for free express courier',
                                       style: NShopTextStyles.labelMd.copyWith(
                                         color: state.hasFreeShipping
                                             ? NShopColors.onPrimaryContainer
@@ -241,7 +241,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                                                         .spaceBetween,
                                                 children: [
                                                   Text(
-                                                    '\$${item.lineTotal.toStringAsFixed(2)}',
+                                                    formatInr(item.lineTotal),
                                                     style:
                                                         NShopTextStyles.monoMd,
                                                   ),
@@ -345,7 +345,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${state.promoCode} applied (-\${state.bagDiscount.toStringAsFixed(2)})',
+                                    '${state.promoCode} applied (-${formatInr(state.bagDiscount)})',
                                     style: NShopTextStyles.bodySm.copyWith(
                                       color: NShopColors.primary,
                                     ),
@@ -383,15 +383,13 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                               children: [
                                 _SummaryRow(
                                   label: 'Subtotal',
-                                  value:
-                                      '\$${state.bagSubtotal.toStringAsFixed(2)}',
+                                  value: formatInr(state.bagSubtotal),
                                 ),
                                 if (state.promoApplied) ...[
                                   const SizedBox(height: NShopSpacing.gutterSm),
                                   _SummaryRow(
                                     label: 'Promo (${state.promoCode})',
-                                    value:
-                                        '-\$${state.bagDiscount.toStringAsFixed(2)}',
+                                    value: '-${formatInr(state.bagDiscount)}',
                                     highlight: true,
                                   ),
                                 ],
@@ -411,7 +409,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                                     Text('Estimated total',
                                         style: NShopTextStyles.titleMd),
                                     Text(
-                                      '\$${state.bagTotal.toStringAsFixed(2)}',
+                                      formatInr(state.bagTotal),
                                       style: NShopTextStyles.monoHeadlineSm,
                                     ),
                                   ],
@@ -448,7 +446,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                       children: [
                         Text('Total', style: NShopTextStyles.bodySm),
                         Text(
-                          '\$${state.bagTotal.toStringAsFixed(2)}',
+                          formatInr(state.bagTotal),
                           style: NShopTextStyles.monoHeadlineSm,
                         ),
                       ],

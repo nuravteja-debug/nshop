@@ -190,7 +190,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      'From \$265.00',
+                                      'From ${formatInr(26500)}',
                                       overflow: TextOverflow.ellipsis,
                                       style: NShopTextStyles.monoMd,
                                     ),
@@ -420,11 +420,11 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                 LayoutBuilder(
                   builder: (context, footerConstraints) {
                     final wide = footerConstraints.maxWidth >= 720;
-                    const pillars = [
+                    final pillars = [
                       (
                         Icons.local_shipping_outlined,
                         '2-Day Express',
-                        'Complimentary courier on orders over \$150.'
+                        'Complimentary courier on orders over ${formatInr(15000)}.'
                       ),
                       (
                         Icons.verified_outlined,
@@ -629,7 +629,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '\$${product.price.toStringAsFixed(0)}',
+                              formatInr(product.price),
                               style: NShopTextStyles.monoMd,
                             ),
                             NShopPressScale(

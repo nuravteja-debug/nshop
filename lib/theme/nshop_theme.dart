@@ -1,6 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Formats a numeric amount in Indian Rupee (`₹`) format with Indian grouping.
+String formatInr(num amount, {bool showDecimals = false}) {
+  final negative = amount < 0;
+  final absVal = amount.abs();
+  final fixed = showDecimals
+      ? absVal.toStringAsFixed(2)
+      : absVal.round().toString();
+  final parts = fixed.split('.');
+  final intPart = parts[0];
+  final decPart = parts.length > 1 ? '.${parts[1]}' : '';
+
+  String formatted;
+  if (intPart.length <= 3) {
+    formatted = intPart;
+  } else {
+    final last3 = intPart.substring(intPart.length - 3);
+    var rest = intPart.substring(0, intPart.length - 3);
+    final groups = <String>[];
+    while (rest.length > 2) {
+      groups.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) groups.insert(0, rest);
+    formatted = '${groups.join(',')},$last3';
+  }
+  return '${negative ? '-' : ''}₹$formatted$decPart';
+}
+
 /// Color tokens from NShop Editorial Commerce DESIGN.md.
 abstract final class NShopColors {
   static const Color accent = Color(0xFFD95D39);

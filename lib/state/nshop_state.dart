@@ -42,7 +42,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '38mm brushed steel field chronograph',
       category: ProductCategory.chronograph,
       defaultColorway: 'Brushed Steel',
-      price: 320,
+      price: 32000,
       rating: 4.9,
       reviewCount: 142,
       imageAsset: 'assets/images/watch_01_chrono38.png',
@@ -66,7 +66,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '40mm automatic GMT exhibition caseback',
       category: ProductCategory.automatic,
       defaultColorway: 'Forest Dial',
-      price: 480,
+      price: 48000,
       rating: 4.9,
       reviewCount: 98,
       imageAsset: 'assets/images/watch_02_meridian40.png',
@@ -89,7 +89,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '36mm bead-blasted titanium field watch',
       category: ProductCategory.field,
       defaultColorway: 'Titanium Matte',
-      price: 265,
+      price: 26500,
       rating: 4.8,
       reviewCount: 114,
       imageAsset: 'assets/images/watch_03_apex36.png',
@@ -111,7 +111,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '37mm ultra-thin dress timepiece',
       category: ProductCategory.dress,
       defaultColorway: 'Warm Cream',
-      price: 390,
+      price: 39000,
       rating: 4.9,
       reviewCount: 76,
       imageAsset: 'assets/images/watch_04_solstice37.png',
@@ -134,7 +134,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '39mm bicompax tachymeter chronograph',
       category: ProductCategory.chronograph,
       defaultColorway: 'Obsidian Dial',
-      price: 450,
+      price: 45000,
       rating: 4.9,
       reviewCount: 64,
       imageAsset: 'assets/images/watch_05_atelier.png',
@@ -156,7 +156,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '39mm textured dial automatic',
       category: ProductCategory.automatic,
       defaultColorway: 'Emerald Sunburst',
-      price: 520,
+      price: 52000,
       rating: 5.0,
       reviewCount: 53,
       imageAsset: 'assets/images/watch_06_valencia.png',
@@ -179,7 +179,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '38mm 24-hour bezel expedition watch',
       category: ProductCategory.field,
       defaultColorway: 'Slate Steel',
-      price: 310,
+      price: 31000,
       rating: 4.8,
       reviewCount: 89,
       imageAsset: 'assets/images/watch_07_scout38.png',
@@ -201,7 +201,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '36mm integrated bracelet dress watch',
       category: ProductCategory.dress,
       defaultColorway: 'Satin Silver',
-      price: 410,
+      price: 41000,
       rating: 4.9,
       reviewCount: 47,
       imageAsset: 'assets/images/watch_08_monolith36.png',
@@ -224,7 +224,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '41mm panda dial racing chronograph',
       category: ProductCategory.chronograph,
       defaultColorway: 'Cream / Ink',
-      price: 435,
+      price: 43500,
       rating: 4.9,
       reviewCount: 71,
       imageAsset: 'assets/images/watch_09_nordic41.png',
@@ -246,7 +246,7 @@ class NShopState extends ChangeNotifier {
       subtitle: '40mm power-reserve automatic',
       category: ProductCategory.automatic,
       defaultColorway: 'Brushed Steel',
-      price: 560,
+      price: 56000,
       rating: 5.0,
       reviewCount: 39,
       imageAsset: 'assets/images/watch_10_horizon40.png',
@@ -370,7 +370,7 @@ class NShopState extends ChangeNotifier {
 
   double get bagTotal => (bagSubtotal - bagDiscount).clamp(0, double.infinity);
 
-  double get freeShippingThreshold => 150.0;
+  double get freeShippingThreshold => 15000.0;
   bool get hasFreeShipping =>
       bagSubtotal >= freeShippingThreshold || bagSubtotal == 0;
 
@@ -735,7 +735,7 @@ class NShopState extends ChangeNotifier {
           id: 'order-$newOrderNum',
           title: 'Order $newOrderNum confirmed',
           body:
-              'Your $brandName order (\$${totalPaid.toStringAsFixed(2)}) is being prepared.',
+              'Your $brandName order (${formatInr(totalPaid)}) is being prepared.',
           timeAgo: 'Just now',
           icon: Icons.check_circle_outline_rounded,
           tone: NotificationTone.primary,

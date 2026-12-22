@@ -205,7 +205,7 @@ class NShopSettingsScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: NShopSpacing.gutterSm),
                                   Text(
-                                    '\$${activeOrder.total.toStringAsFixed(2)}',
+                                    formatInr(activeOrder.total),
                                     style: NShopTextStyles.monoMd,
                                   ),
                                 ],
@@ -345,7 +345,7 @@ class NShopSettingsScreen extends StatelessWidget {
                                 final options = [
                                   'Apple Pay ·••• 4242',
                                   'Visa ·••• 4242',
-                                  'NShop Wallet · \$${state.walletBalance.toStringAsFixed(2)}',
+                                  'NShop Wallet · ${formatInr(state.walletBalance)}',
                                 ];
                                 showModalBottomSheet<void>(
                                   context: context,
