@@ -28,25 +28,52 @@ class NShopOrdersScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(NShopSpacing.pageMargin),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(orders.length, (index) {
-                    final order = orders[index];
-                    return NShopStaggerEntrance(
-                      index: index,
+              child: orders.isEmpty
+                  ? Center(
                       child: Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: NShopSpacing.gutterXl),
-                        child: order.isActive
-                            ? _ActiveOrderCard(order: order)
-                            : _PastOrderCard(order: order),
+                        padding: const EdgeInsets.all(NShopSpacing.gutterXl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.local_shipping_outlined,
+                              size: 40,
+                              color: NShopColors.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: NShopSpacing.gutterMd),
+                            Text('No orders yet',
+                                style: NShopTextStyles.headlineSm),
+                            const SizedBox(height: NShopSpacing.gutterXs),
+                            Text(
+                              'Once you place an order, live courier tracking will appear here.',
+                              textAlign: TextAlign.center,
+                              style: NShopTextStyles.bodyMd.copyWith(
+                                color: NShopColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  }),
-                ),
-              ),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(orders.length, (index) {
+                          final order = orders[index];
+                          return NShopStaggerEntrance(
+                            index: index,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: NShopSpacing.gutterXl),
+                              child: order.isActive
+                                  ? _ActiveOrderCard(order: order)
+                                  : _PastOrderCard(order: order),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
             ),
           ],
         ),

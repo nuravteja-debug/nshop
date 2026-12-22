@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nshoping/main.dart';
 
 void main() {
-  testWidgets('NShop Horology 10-watch catalog, profile setup, and storefront test',
+  testWidgets('NShop Horology real empty state, signup, profile, and storefront test',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 884);
     tester.view.devicePixelRatio = 1.0;
@@ -20,10 +20,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Login screen (Google only + Email)
+    // Login screen (Google only + Email, no demo credentials)
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Apple'), findsNothing);
-    expect(find.text('Sign in with Face ID'), findsNothing);
+    expect(find.text('maya@nshop.studio'), findsNothing);
 
     // Create account
     await tester.tap(find.text('Create account'));
@@ -39,10 +38,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Post-login Profile Details screen
+    // Post-login Profile Details screen (name, phone, address, city)
     expect(find.text('Complete your details'), findsOneWidget);
     final profileFields = find.byType(TextField);
     await tester.enterText(profileFields.at(1), '+1 415 555 0188');
+    await tester.enterText(profileFields.at(2), '100 Market St');
+    await tester.enterText(profileFields.at(3), 'San Francisco, CA');
     await tester.tap(find.text('Save & enter storefront'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -52,19 +53,18 @@ void main() {
     expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
     expect(find.text('10 ITEMS'), findsOneWidget);
     expect(find.text('Chrono 38'), findsOneWidget);
-    expect(find.text('Meridian 40'), findsOneWidget);
 
-    // Saved tab
+    // Saved tab starts empty (no fake demo wishlist)
     await tester.tap(find.text('Saved'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Wishlist'), findsOneWidget);
-    expect(find.text('3 SAVED'), findsOneWidget);
+    expect(find.text('No saved items'), findsOneWidget);
 
-    // Settings tab shows saved name & phone
+    // Settings tab shows real user name, email, phone, and no fake orders
     await tester.tap(find.text('Settings'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Alex Rivera'), findsOneWidget);
     expect(find.text('alex@nshop.studio'), findsOneWidget);
     expect(find.textContaining('+1 415 555 0188'), findsOneWidget);
+    expect(find.text('No orders yet'), findsOneWidget);
   });
 }

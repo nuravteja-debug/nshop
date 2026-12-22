@@ -13,7 +13,14 @@ class NShopSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = NShopScope.of(context);
-    final activeOrder = state.orders.first;
+    final activeOrder = state.orders.isNotEmpty ? state.orders.first : null;
+    final displayName =
+        state.userName.isNotEmpty ? state.userName : 'Guest Member';
+    final displayEmail =
+        state.userEmail.isNotEmpty ? state.userEmail : 'Not signed in';
+    final initials = displayName.trim().isNotEmpty
+        ? displayName.trim()[0].toUpperCase()
+        : 'N';
 
     return Column(
       children: [
@@ -52,16 +59,19 @@ class NShopSettingsScreen extends StatelessWidget {
                           width: 64,
                           height: 64,
                           decoration: BoxDecoration(
+                            color: NShopColors.primary,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: NShopColors.onSurface,
                               width: NShopSpacing.borderWidth,
                             ),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            'assets/images/avatar_maya.jpg',
-                            fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                          child: Text(
+                            initials,
+                            style: NShopTextStyles.headlineMd.copyWith(
+                              color: NShopColors.onPrimary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: NShopSpacing.gutterLg),
@@ -75,7 +85,7 @@ class NShopSettingsScreen extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      state.userName,
+                                      displayName,
                                       overflow: TextOverflow.ellipsis,
                                       style: NShopTextStyles.headlineSm,
                                     ),
@@ -101,7 +111,7 @@ class NShopSettingsScreen extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: NShopSpacing.gutterXs),
-                              Text(state.userEmail,
+                              Text(displayEmail,
                                   style: NShopTextStyles.bodySm),
                               if (state.phoneNumber.isNotEmpty) ...[
                                 const SizedBox(height: 2),
@@ -134,67 +144,101 @@ class NShopSettingsScreen extends StatelessWidget {
                         width: NShopSpacing.borderWidth,
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                    child: activeOrder == null
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('No orders yet',
+                                        style: NShopTextStyles.titleMd),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Your watch orders and tracking will appear here.',
+                                      style: NShopTextStyles.bodySm,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: NShopSpacing.gutterSm),
+                              NShopPrimaryButton(
+                                label: 'Orders',
+                                expand: false,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: NShopSpacing.gutterLg,
+                                  vertical: NShopSpacing.gutterSm,
+                                ),
+                                onTap: () => Navigator.of(context).push(
+                                  nshopRoute<void>(const NShopOrdersScreen()),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'Order ${activeOrder.orderNumber}',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: NShopTextStyles.titleMd,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Order ${activeOrder.orderNumber}',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: NShopTextStyles.titleMd,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          activeOrder.etaLabel,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: NShopTextStyles.bodySm,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
                                   Text(
-                                    'In transit · ${activeOrder.etaLabel}',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: NShopTextStyles.bodySm,
+                                    '\$${activeOrder.total.toStringAsFixed(2)}',
+                                    style: NShopTextStyles.monoMd,
                                   ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(width: NShopSpacing.gutterSm),
-                            Text(
-                              '\$${activeOrder.total.toStringAsFixed(2)}',
-                              style: NShopTextStyles.monoMd,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: NShopSpacing.gutterMd),
-                        const Divider(color: NShopColors.outlineVariant),
-                        const SizedBox(height: NShopSpacing.gutterSm),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${activeOrder.productName} · ${activeOrder.variantLabel}',
-                                overflow: TextOverflow.ellipsis,
-                                style: NShopTextStyles.bodySm,
+                              const SizedBox(height: NShopSpacing.gutterMd),
+                              const Divider(color: NShopColors.outlineVariant),
+                              const SizedBox(height: NShopSpacing.gutterSm),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${activeOrder.productName} · ${activeOrder.variantLabel}',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: NShopTextStyles.bodySm,
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  NShopPrimaryButton(
+                                    label: 'Track order',
+                                    expand: false,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: NShopSpacing.gutterLg,
+                                      vertical: NShopSpacing.gutterSm,
+                                    ),
+                                    onTap: () => Navigator.of(context).push(
+                                      nshopRoute<void>(
+                                          const NShopOrdersScreen()),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: NShopSpacing.gutterSm),
-                            NShopPrimaryButton(
-                              label: 'Track order',
-                              expand: false,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: NShopSpacing.gutterLg,
-                                vertical: NShopSpacing.gutterSm,
-                              ),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const NShopOrdersScreen(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ],
+                          ),
                   ),
                 ),
 

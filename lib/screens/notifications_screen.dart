@@ -30,7 +30,34 @@ class NShopNotificationsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ListView.separated(
+              child: items.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(NShopSpacing.gutterXl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.notifications_none_rounded,
+                              size: 40,
+                              color: NShopColors.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: NShopSpacing.gutterMd),
+                            Text('No alerts yet',
+                                style: NShopTextStyles.headlineSm),
+                            const SizedBox(height: NShopSpacing.gutterXs),
+                            Text(
+                              'Order confirmations and release alerts will appear here.',
+                              textAlign: TextAlign.center,
+                              style: NShopTextStyles.bodyMd.copyWith(
+                                color: NShopColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
                 padding: const EdgeInsets.all(NShopSpacing.pageMargin),
                 itemCount: items.length,
                 separatorBuilder: (_, _) =>

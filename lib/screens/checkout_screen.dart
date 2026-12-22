@@ -19,9 +19,9 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
   bool _confirmed = false;
   String _confirmedOrderNumber = '#NS-4093';
 
-  final _cardNumberCtrl = TextEditingController(text: '4242 •••• •••• 4242');
-  final _expiryCtrl = TextEditingController(text: '08/28');
-  final _cvcCtrl = TextEditingController(text: '842');
+  final _cardNumberCtrl = TextEditingController();
+  final _expiryCtrl = TextEditingController();
+  final _cvcCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -236,12 +236,18 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(state.userName,
-                                                style: NShopTextStyles.titleMd),
+                                            Text(
+                                              state.userName.isNotEmpty
+                                                  ? state.userName
+                                                  : 'Guest Shopper',
+                                              style: NShopTextStyles.titleMd,
+                                            ),
                                             const SizedBox(
                                                 height: NShopSpacing.gutterXs),
                                             Text(
-                                              state.shippingAddress,
+                                              state.shippingAddress.isNotEmpty
+                                                  ? state.shippingAddress
+                                                  : 'Tap Edit to add your delivery address',
                                               style: NShopTextStyles.bodyMd
                                                   .copyWith(
                                                 color: NShopColors
@@ -384,6 +390,9 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                         TextField(
                                           controller: _cardNumberCtrl,
                                           style: NShopTextStyles.monoMd,
+                                          decoration: const InputDecoration(
+                                            hintText: '0000 0000 0000 0000',
+                                          ),
                                         ),
                                         const SizedBox(
                                             height: NShopSpacing.gutterMd),
@@ -439,7 +448,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                   _AltPaymentCard(
                                     icon: Icons.face_rounded,
                                     title: 'Apple Pay',
-                                    subtitle: 'Visa •••• 4242',
+                                    subtitle: 'Express checkout on supported devices',
                                     badge: 'READY',
                                   )
                                 else

@@ -11,41 +11,19 @@ class _UserAccount {
     required this.email,
     required this.password,
     required this.tier,
-    this.phone = '',
   });
 
   String name;
   final String email;
   String password;
   final String tier;
-  String phone;
+  String phone = '';
 }
 
 class NShopState extends ChangeNotifier {
   static const String brandName = 'NShop Horology';
 
   NShopState() {
-    _accounts['maya@nshop.studio'] = _UserAccount(
-      name: 'Maya Lin',
-      email: 'maya@nshop.studio',
-      password: 'nshop-member-26',
-      tier: 'TIER 2',
-      phone: '+1 (415) 555-0194',
-    );
-    _bagItems.addAll([
-      BagItem(
-        product: products[0],
-        colorway: products[0].defaultColorway,
-        size: products[0].sizes.first,
-        quantity: 1,
-      ),
-      BagItem(
-        product: products[1],
-        colorway: products[1].defaultColorway,
-        size: products[1].sizes.first,
-        quantity: 1,
-      ),
-    ]);
     _authSub = NShopSupabaseService.authStateChanges?.listen(_handleAuthChange);
     final current = NShopSupabaseService.currentUser;
     if (current != null) {
@@ -286,85 +264,18 @@ class NShopState extends ChangeNotifier {
     ),
   ];
 
-  // Wishlist (3 watches initially saved)
-  final Set<String> _wishlistIds = {
-    'meridian-40',
-    'solstice-dress',
-    'valencia-auto',
-  };
+  // Wishlist starts empty for real user selections
+  final Set<String> _wishlistIds = {};
 
   final List<BagItem> _bagItems = [];
   bool _promoApplied = false;
   String _promoCode = '';
   double _promoRate = 0.0;
-  int _nextOrderSeq = 4093;
+  int _nextOrderSeq = 1001;
 
-  final List<OrderRecord> _orders = [
-    const OrderRecord(
-      orderNumber: '#NS-4092',
-      statusLabel: 'IN TRANSIT',
-      etaLabel: 'Arriving Thursday by 6:00 PM',
-      total: 480,
-      productName: 'Meridian 40',
-      variantLabel: 'Forest Dial · 40mm',
-      imageAsset: 'assets/images/product_watch_steel.jpg',
-      productId: 'meridian-40',
-      isActive: true,
-      timeline: [
-        OrderTimelineStep(label: 'Order confirmed', dateLabel: 'Dec 19'),
-        OrderTimelineStep(label: 'Regulated at SF Studio', dateLabel: 'Dec 20'),
-        OrderTimelineStep(
-          label: 'Out with Express Courier',
-          dateLabel: 'Dec 21',
-          isActive: true,
-        ),
-        OrderTimelineStep(
-          label: 'Delivered',
-          dateLabel: 'Est. Thu',
-          isPending: true,
-        ),
-      ],
-    ),
-    const OrderRecord(
-      orderNumber: '#NS-3981',
-      statusLabel: 'DELIVERED · NOV 14',
-      etaLabel: 'Delivered',
-      total: 320,
-      productName: 'Chrono 38',
-      variantLabel: 'Brushed Steel · 38mm',
-      imageAsset: 'assets/images/product_watch_steel.jpg',
-      productId: 'chrono-38',
-      isActive: false,
-    ),
-  ];
+  final List<OrderRecord> _orders = [];
 
-  final List<AppNotification> notifications = [
-    AppNotification(
-      id: 'n1',
-      title: 'Edition 01 · 10 Watches Live',
-      body: 'NShop Horology Edition 01 is now open for Tier 2 members.',
-      timeAgo: '12m ago',
-      icon: Icons.watch_outlined,
-      tone: NotificationTone.secondary,
-    ),
-    AppNotification(
-      id: 'n2',
-      title: 'Order #NS-4092 in transit',
-      body: 'Meridian 40 departed the San Francisco studio. Estimated arrival Thursday.',
-      timeAgo: '3h ago',
-      icon: Icons.local_shipping_outlined,
-      tone: NotificationTone.primary,
-    ),
-    AppNotification(
-      id: 'n3',
-      title: 'Valencia Auto numbered run',
-      body: 'Only 50 numbered pieces crafted in Emerald Sunburst.',
-      timeAgo: 'Yesterday',
-      icon: Icons.inventory_2_outlined,
-      tone: NotificationTone.neutral,
-      isRead: true,
-    ),
-  ];
+  final List<AppNotification> notifications = [];
 
   // Settings toggles
   bool dropEarlyAccess = true;
@@ -372,18 +283,18 @@ class NShopState extends ChangeNotifier {
   bool restockAlerts = false;
   bool faceIdSignIn = true;
 
-  // User profile & wallet
+  // User profile & wallet (populated from real login / profile setup)
   bool isSignedIn = false;
   bool profileCompleted = false;
-  String userName = 'Maya Lin';
-  String userEmail = 'maya@nshop.studio';
-  String phoneNumber = '+1 (415) 555-0194';
-  String userTier = 'TIER 2';
-  String shippingAddress = '742 Valencia St, Apt 4B, San Francisco, CA 94110';
-  String city = 'San Francisco, CA';
-  String shortAddress = '742 Valencia St, San Francisco';
-  String paymentSummary = 'Apple Pay ·••• 4242';
-  double walletBalance = 620.00;
+  String userName = '';
+  String userEmail = '';
+  String phoneNumber = '';
+  String userTier = 'MEMBER';
+  String shippingAddress = '';
+  String city = '';
+  String shortAddress = 'Not set';
+  String paymentSummary = 'Not set';
+  double walletBalance = 0.00;
 
   // Shell navigation index (0: Home, 1: Drops, 2: Saved, 3: Settings)
   int currentTabIndex = 0;

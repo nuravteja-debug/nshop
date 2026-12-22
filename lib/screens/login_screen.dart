@@ -19,8 +19,8 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
   String? _errorMsg;
 
   final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController(text: 'maya@nshop.studio');
-  final _passwordCtrl = TextEditingController(text: 'nshop-member-26');
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -124,7 +124,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                     controller: resetEmailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
-                      hintText: 'maya@nshop.studio',
+                      hintText: 'you@example.com',
                     ),
                   ),
                   const SizedBox(height: NShopSpacing.gutterMd),
@@ -455,7 +455,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         style: NShopTextStyles.bodyMd,
                         decoration: const InputDecoration(
-                          hintText: 'maya@nshop.studio',
+                          hintText: 'you@example.com',
                           prefixIcon: Icon(
                             Icons.mail_outline_rounded,
                             size: 20,
