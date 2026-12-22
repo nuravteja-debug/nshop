@@ -322,4 +322,53 @@ class NShopSupabaseService {
       return e.toString();
     }
   }
+
+  /// Creates a Razorpay order via the `create-razorpay-order` Supabase Edge Function.
+  static Future<({String? orderId, int? amountPaise, String? keyId, String? error})>
+      createRazorpayOrder({
+    required double amountInr,
+    String? receipt,
+  }) async {
+    final c = client;
+    if (c == null) {
+      return (
+        orderId: null,
+        amountPaise: null,
+        keyId: null,
+        error: 'Supabase is not initialized.',
+      );
+    }
+    try {
+      final res = await c.functions.invoke(
+        'create-razorpay-order',
+        body: {
+          'amountInr': amountInr,
+          'receipt': ?receipt,
+        },
+      );
+      if (res.status >= 400 || res.data is! Map) {
+        return (
+          orderId: null,
+          amountPaise: null,
+          keyId: null,
+          error: 'Razorpay order error (${res.status}): ${res.data}',
+        );
+      }
+      final map = Map<String, dynamic>.from(res.data as Map);
+      return (
+        orderId: map['orderId']?.toString(),
+        amountPaise: (map['amount'] as num?)?.toInt(),
+        keyId: map['keyId']?.toString(),
+        error: null,
+      );
+    } catch (e) {
+      debugPrint('Razorpay order creation error: $e');
+      return (
+        orderId: null,
+        amountPaise: null,
+        keyId: null,
+        error: e.toString(),
+      );
+    }
+  }
 }
