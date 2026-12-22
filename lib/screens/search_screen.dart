@@ -16,16 +16,16 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
   double _maxPrice = 999;
 
   static const _trending = [
-    ('Runner 01', 'Runner'),
-    ('Studio ANC', 'ANC'),
-    ('Field Shell', 'Shell'),
     ('Chrono 38', 'Chrono'),
+    ('Meridian 40', 'Meridian'),
+    ('Valencia Auto', 'Valencia'),
+    ('Horizon 40', 'Horizon'),
   ];
 
   static const _priceCeilings = [
     ('All', 999.0),
-    ('Under \$250', 250.0),
-    ('Under \$300', 300.0),
+    ('Under \$350', 350.0),
+    ('Under \$450', 450.0),
   ];
 
   @override
@@ -82,7 +82,7 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                       onChanged: (_) => setState(() {}),
                       style: NShopTextStyles.bodyMd,
                       decoration: const InputDecoration(
-                        hintText: 'Search sneakers, audio, outerwear...',
+                        hintText: 'Search chronographs, automatics, field watches...',
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           size: 20,
@@ -172,7 +172,7 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                               return Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.only(
-                                    right: item.$2 == 300.0
+                                    right: item.$2 == 450.0
                                         ? 0
                                         : NShopSpacing.gutterSm,
                                   ),

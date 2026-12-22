@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/profile_setup_screen.dart';
 import 'services/supabase_service.dart';
 import 'state/nshop_state.dart';
 import 'theme/nshop_theme.dart';
@@ -37,7 +38,11 @@ class _NShopAppState extends State<NShopApp> {
     if (_state.isSignedIn && !_wasSignedIn) {
       _wasSignedIn = true;
       _navigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const NShopMainShell()),
+        MaterialPageRoute<void>(
+          builder: (_) => _state.profileCompleted
+              ? const NShopMainShell()
+              : const NShopProfileSetupScreen(),
+        ),
         (route) => false,
       );
     } else if (!_state.isSignedIn && _wasSignedIn) {
@@ -62,7 +67,9 @@ class _NShopAppState extends State<NShopApp> {
         debugShowCheckedModeBanner: false,
         theme: buildNShopTheme(),
         home: _state.isSignedIn
-            ? const NShopMainShell()
+            ? (_state.profileCompleted
+                ? const NShopMainShell()
+                : const NShopProfileSetupScreen())
             : const NShopOnboardingScreen(),
       ),
     );

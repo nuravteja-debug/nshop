@@ -103,6 +103,14 @@ class NShopSettingsScreen extends StatelessWidget {
                               const SizedBox(height: NShopSpacing.gutterXs),
                               Text(state.userEmail,
                                   style: NShopTextStyles.bodySm),
+                              if (state.phoneNumber.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${state.phoneNumber} · ${state.city}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NShopTextStyles.bodySm,
+                                ),
+                              ],
                             ],
                           ),
                         ),

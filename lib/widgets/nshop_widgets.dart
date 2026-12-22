@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
@@ -114,6 +115,7 @@ class _NShopStaggerEntranceState extends State<NShopStaggerEntrance>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -136,7 +138,7 @@ class _NShopStaggerEntranceState extends State<NShopStaggerEntrance>
     if (delay == Duration.zero) {
       _controller.forward();
     } else {
-      Future.delayed(delay, () {
+      _delayTimer = Timer(delay, () {
         if (mounted) _controller.forward();
       });
     }
@@ -144,6 +146,7 @@ class _NShopStaggerEntranceState extends State<NShopStaggerEntrance>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -769,6 +772,116 @@ class NShopSecondaryButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Animated single-brand horology header (`NSHOP HOROLOGY`) with live pulse.
+class NShopAnimatedBrandHeader extends StatefulWidget {
+  const NShopAnimatedBrandHeader({
+    super.key,
+    this.subtitle = 'EDITION 01 · 10 TIMEPIECES',
+  });
+
+  final String subtitle;
+
+  @override
+  State<NShopAnimatedBrandHeader> createState() =>
+      _NShopAnimatedBrandHeaderState();
+}
+
+class _NShopAnimatedBrandHeaderState extends State<NShopAnimatedBrandHeader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: reduceMotion ? Duration.zero : NShopMotion.heroSettle,
+      curve: NShopMotion.easeDrawerSlide,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: NShopSpacing.gutterLg,
+                vertical: NShopSpacing.gutterMd,
+              ),
+              decoration: BoxDecoration(
+                color: NShopColors.primary,
+                borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                border: Border.all(
+                  color: NShopColors.onSurface,
+                  width: NShopSpacing.borderWidth,
+                ),
+              ),
+              child: Row(
+                children: [
+                  AnimatedBuilder(
+                    animation: _pulseCtrl,
+                    builder: (context, _) {
+                      final scale =
+                          reduceMotion ? 1.0 : 0.85 + (_pulseCtrl.value * 0.35);
+                      return Transform.scale(
+                        scale: scale,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: NShopColors.accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: NShopSpacing.gutterMd),
+                  Expanded(
+                    child: Text(
+                      'NSHOP HOROLOGY',
+                      overflow: TextOverflow.ellipsis,
+                      style: NShopTextStyles.labelSm.copyWith(
+                        color: NShopColors.onPrimary,
+                        letterSpacing: 1.2 + (value * 1.4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: NShopSpacing.gutterSm),
+                  Flexible(
+                    child: Text(
+                      widget.subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: NShopTextStyles.labelSm.copyWith(
+                        color: NShopColors.onPrimaryContainer,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

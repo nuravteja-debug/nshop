@@ -230,7 +230,9 @@ class NShopSupabaseService {
 
   static Future<void> syncProfile({
     required String fullName,
+    required String phoneNumber,
     required String shippingAddress,
+    required String city,
     required String paymentSummary,
     required double walletBalance,
   }) async {
@@ -240,7 +242,9 @@ class NShopSupabaseService {
     try {
       await c.from('profiles').update({
         'full_name': fullName,
+        'phone_number': phoneNumber,
         'shipping_address': shippingAddress,
+        'city': city,
         'payment_summary': paymentSummary,
         'wallet_balance': walletBalance,
       }).eq('id', uid);

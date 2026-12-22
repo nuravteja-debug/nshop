@@ -3,6 +3,7 @@ import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'main_shell.dart';
+import 'profile_setup_screen.dart';
 
 class NShopLoginScreen extends StatefulWidget {
   const NShopLoginScreen({super.key});
@@ -59,11 +60,16 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
   }
 
   void _navigateHome(String message) {
+    final state = NShopScope.of(context);
     showNShopToast(context, message, icon: Icons.check_circle_outline_rounded);
     Future.delayed(const Duration(milliseconds: 220), () {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        nshopRoute<void>(const NShopMainShell()),
+        nshopRoute<void>(
+          state.profileCompleted
+              ? const NShopMainShell()
+              : const NShopProfileSetupScreen(),
+        ),
         (route) => false,
       );
     });

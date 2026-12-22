@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nshoping/main.dart';
 
 void main() {
-  testWidgets('NShop create account, storefront, bag, and settings test',
+  testWidgets('NShop Horology 10-watch catalog, profile setup, and storefront test',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 884);
     tester.view.devicePixelRatio = 1.0;
@@ -13,45 +13,58 @@ void main() {
     await tester.pumpWidget(const NShopApp());
     await tester.pump(const Duration(milliseconds: 600));
 
-    // Onboarding screen
-    expect(find.text('Limited releases, never noisy.'), findsOneWidget);
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
+    // Landing page
+    expect(find.text('Ten numbered watches, built to endure.'), findsOneWidget);
+    await tester.tap(find.text('Sign in'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 500));
 
-    // Verify only Continue with Google is shown (no Apple or Face ID)
+    // Login screen (Google only + Email)
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Apple'), findsNothing);
     expect(find.text('Sign in with Face ID'), findsNothing);
 
-    // Switch to Create account mode and register a new user
+    // Create account
     await tester.tap(find.text('Create account'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(3));
-    await tester.enterText(fields.at(0), 'Alex Rivera');
-    await tester.enterText(fields.at(1), 'alex@nshop.studio');
-    await tester.enterText(fields.at(2), 'secret123');
+    final authFields = find.byType(TextField);
+    expect(authFields, findsNWidgets(3));
+    await tester.enterText(authFields.at(0), 'Alex Rivera');
+    await tester.enterText(authFields.at(1), 'alex@nshop.studio');
+    await tester.enterText(authFields.at(2), 'secret123');
 
     await tester.tap(find.text('Create NShop account'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 500));
 
-    // Home storefront
-    expect(find.text('Forest & Studio Essentials'), findsOneWidget);
-    expect(find.text('Runner 01'), findsOneWidget);
+    // Post-login Profile Details screen
+    expect(find.text('Complete your details'), findsOneWidget);
+    final profileFields = find.byType(TextField);
+    await tester.enterText(profileFields.at(1), '+1 415 555 0188');
+    await tester.tap(find.text('Save & enter storefront'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
 
-    // Switch to Saved tab
+    // Storefront with 10 watches + NSHOP HOROLOGY brand header
+    expect(find.text('NSHOP HOROLOGY'), findsOneWidget);
+    expect(find.text('10 ITEMS'), findsOneWidget);
+    expect(find.text('Chrono 38'), findsOneWidget);
+    expect(find.text('Meridian 40'), findsOneWidget);
+
+    // Saved tab
     await tester.tap(find.text('Saved'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Wishlist'), findsOneWidget);
     expect(find.text('3 SAVED'), findsOneWidget);
 
-    // Switch to Settings tab and verify newly created account profile
+    // Settings tab shows saved name & phone
     await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Alex Rivera'), findsOneWidget);
     expect(find.text('alex@nshop.studio'), findsOneWidget);
-    expect(find.text('TIER 1'), findsOneWidget);
+    expect(find.textContaining('+1 415 555 0188'), findsOneWidget);
   });
 }

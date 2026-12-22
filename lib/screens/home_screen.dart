@@ -129,6 +129,8 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const NShopAnimatedBrandHeader(),
+                  const SizedBox(height: NShopSpacing.gutterLg),
                   // Editorial Hero Drop Card (Split on Website, Stacked on Mobile)
                   NShopStaggerEntrance(
                     index: 0,
@@ -146,7 +148,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                 BorderRadius.circular(NShopSpacing.radiusFull),
                           ),
                           child: Text(
-                            'DROP 04 · LIVE',
+                            'EDITION 01 · 10 WATCHES',
                             style: NShopTextStyles.labelSm.copyWith(
                               color: NShopColors.onSecondary,
                             ),
@@ -168,14 +170,14 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                 const SizedBox(height: NShopSpacing.gutterLg),
                               ],
                               Text(
-                                'Forest & Studio Essentials',
+                                'NShop Horology · Edition 01',
                                 style: isDesktopHero
                                     ? NShopTextStyles.displayLg
                                     : NShopTextStyles.displayLgMobile,
                               ),
                               const SizedBox(height: NShopSpacing.gutterSm),
                               Text(
-                                'Four tactile releases engineered for daily transit.',
+                                'Ten numbered watches crafted in brushed steel & Grade 2 titanium.',
                                 style: NShopTextStyles.bodyMd.copyWith(
                                   color: NShopColors.onSurfaceVariant,
                                 ),
@@ -187,7 +189,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      'From \$185.00',
+                                      'From \$265.00',
                                       overflow: TextOverflow.ellipsis,
                                       style: NShopTextStyles.monoMd,
                                     ),
@@ -234,7 +236,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                           aspectRatio: 16 / 10,
                                           child: NShopHeroImage(
                                             assetPath:
-                                                'assets/images/hero_drop_banner.jpg',
+                                                'assets/images/product_watch_steel.jpg',
                                           ),
                                         ),
                                       ),
@@ -251,7 +253,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                           aspectRatio: 16 / 10,
                                           child: NShopHeroImage(
                                             assetPath:
-                                                'assets/images/hero_drop_banner.jpg',
+                                                'assets/images/product_watch_steel.jpg',
                                           ),
                                         ),
                                         Positioned(

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 enum ProductCategory {
   all('All', 'all'),
-  footwear('Footwear', 'footwear'),
-  audio('Audio', 'audio'),
-  outerwear('Outerwear', 'outerwear'),
-  carry('Timepieces', 'carry');
+  chronograph('Chronograph', 'chronograph'),
+  automatic('Automatic', 'automatic'),
+  field('Field', 'field'),
+  dress('Dress', 'dress');
 
   const ProductCategory(this.label, this.key);
   final String label;
