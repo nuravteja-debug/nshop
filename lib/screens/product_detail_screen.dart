@@ -572,6 +572,79 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        Text(
+                          'MORE FROM EDITION 01',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterSm),
+                        SizedBox(
+                          height: 128,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: state.products
+                                .where((p) => p.id != product.id)
+                                .length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: NShopSpacing.gutterSm),
+                            itemBuilder: (_, idx) {
+                              final others = state.products
+                                  .where((p) => p.id != product.id)
+                                  .toList();
+                              final other = others[idx];
+                              return NShopPressScale(
+                                onTap: () => Navigator.of(context).pushReplacement(
+                                  nshopRoute<void>(
+                                    NShopProductDetailScreen(product: other),
+                                  ),
+                                ),
+                                child: Container(
+                                  width: 148,
+                                  padding: const EdgeInsets.all(
+                                      NShopSpacing.gutterSm),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radius),
+                                    border: Border.all(
+                                      color: NShopColors.outlineVariant,
+                                      width: NShopSpacing.borderWidth,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Center(
+                                          child: Image.asset(
+                                            other.imageAsset,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        other.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NShopTextStyles.labelMd,
+                                      ),
+                                      Text(
+                                        formatInr(other.price),
+                                        style: NShopTextStyles.labelSm.copyWith(
+                                          color: NShopColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       ],
                     );
 

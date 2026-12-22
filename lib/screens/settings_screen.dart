@@ -515,47 +515,57 @@ class NShopSettingsScreen extends StatelessWidget {
 
                 const SizedBox(height: NShopSpacing.gutterXl),
 
-                // Sign Out
-                NShopPressScale(
-                  onTap: () {
-                    state.signOut();
-                    Navigator.of(context).pushAndRemoveUntil(
+                // Sign In (when guest) or Sign Out (when signed in)
+                if (!state.isSignedIn)
+                  NShopPrimaryButton(
+                    label: 'Sign in / Create account',
+                    leadingIcon: Icons.login_rounded,
+                    onTap: () => Navigator.of(context).push(
                       nshopRoute<void>(const NShopLoginScreen()),
-                      (route) => false,
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: NShopSpacing.gutterXl,
-                      vertical: NShopSpacing.gutterMd,
                     ),
-                    decoration: BoxDecoration(
-                      color: NShopColors.errorContainer,
-                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
-                      border: Border.all(
-                        color: NShopColors.error,
-                        width: NShopSpacing.borderWidth,
+                  )
+                else
+                  NShopPressScale(
+                    onTap: () {
+                      state.signOut();
+                      Navigator.of(context).pushAndRemoveUntil(
+                        nshopRoute<void>(const NShopLoginScreen()),
+                        (route) => false,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NShopSpacing.gutterXl,
+                        vertical: NShopSpacing.gutterMd,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.logout_rounded,
-                          size: 18,
-                          color: NShopColors.onErrorContainer,
+                      decoration: BoxDecoration(
+                        color: NShopColors.errorContainer,
+                        borderRadius:
+                            BorderRadius.circular(NShopSpacing.radius),
+                        border: Border.all(
+                          color: NShopColors.error,
+                          width: NShopSpacing.borderWidth,
                         ),
-                        const SizedBox(width: NShopSpacing.gutterSm),
-                        Text(
-                          'Sign out of NShop',
-                          style: NShopTextStyles.labelLg.copyWith(
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.logout_rounded,
+                            size: 18,
                             color: NShopColors.onErrorContainer,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: NShopSpacing.gutterSm),
+                          Text(
+                            'Sign out of NShop',
+                            style: NShopTextStyles.labelLg.copyWith(
+                              color: NShopColors.onErrorContainer,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
