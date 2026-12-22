@@ -23,9 +23,31 @@ class NShopApp extends StatefulWidget {
 
 class _NShopAppState extends State<NShopApp> {
   final NShopState _state = NShopState();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _wasSignedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasSignedIn = _state.isSignedIn;
+    _state.addListener(_onStateChanged);
+  }
+
+  void _onStateChanged() {
+    if (_state.isSignedIn && !_wasSignedIn) {
+      _wasSignedIn = true;
+      _navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const NShopMainShell()),
+        (route) => false,
+      );
+    } else if (!_state.isSignedIn && _wasSignedIn) {
+      _wasSignedIn = false;
+    }
+  }
 
   @override
   void dispose() {
+    _state.removeListener(_onStateChanged);
     _state.dispose();
     super.dispose();
   }
@@ -34,18 +56,14 @@ class _NShopAppState extends State<NShopApp> {
   Widget build(BuildContext context) {
     return NShopScope(
       state: _state,
-      child: AnimatedBuilder(
-        animation: _state,
-        builder: (context, _) {
-          return MaterialApp(
-            title: 'NShop',
-            debugShowCheckedModeBanner: false,
-            theme: buildNShopTheme(),
-            home: _state.isSignedIn
-                ? const NShopMainShell()
-                : const NShopOnboardingScreen(),
-          );
-        },
+      child: MaterialApp(
+        navigatorKey: _navigatorKey,
+        title: 'NShop',
+        debugShowCheckedModeBanner: false,
+        theme: buildNShopTheme(),
+        home: _state.isSignedIn
+            ? const NShopMainShell()
+            : const NShopOnboardingScreen(),
       ),
     );
   }

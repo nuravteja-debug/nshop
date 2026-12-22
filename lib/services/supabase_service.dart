@@ -98,7 +98,7 @@ class NShopSupabaseService {
       await c.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb
-            ? Uri.base.origin
+            ? '${Uri.base.origin}/'
             : 'io.supabase.nshoping://login-callback/',
       );
       return null;
