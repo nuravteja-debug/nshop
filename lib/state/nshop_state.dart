@@ -469,6 +469,8 @@ class NShopState extends ChangeNotifier {
       email: cleanEmail,
       password: password,
     );
+    _recordLogin(name: cleanName, email: cleanEmail, method: 'Email Sign-Up');
+    _saveCurrentAccountSnapshot();
     notifyListeners();
     return null;
   }
@@ -551,6 +553,7 @@ class NShopState extends ChangeNotifier {
     _restoreAccountSnapshot(account);
     isSignedIn = true;
     currentTabIndex = 0;
+    _recordLogin(name: account.name, email: account.email, method: 'Email Sign-In');
     NShopSupabaseService.signInWithEmail(
       email: cleanEmail,
       password: password,
@@ -590,6 +593,7 @@ class NShopState extends ChangeNotifier {
     }
     if (cityValue.trim().isNotEmpty) city = cityValue.trim();
     profileCompleted = true;
+    _saveCurrentAccountSnapshot();
 
     NShopSupabaseService.syncProfile(
       fullName: userName,
@@ -885,6 +889,7 @@ class NShopState extends ChangeNotifier {
     _promoApplied = false;
     _promoCode = '';
     _promoRate = 0.0;
+    _saveCurrentAccountSnapshot();
     notifyListeners();
     return newOrderNum;
   }
@@ -925,7 +930,141 @@ class NShopState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Admin: update a watch's price and optional stock label.
+  final List<AdminLoginEvent> loginHistory = [];
+
+  void _recordLogin({
+    required String name,
+    required String email,
+    required String method,
+  }) {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    loginHistory.insert(
+      0,
+      AdminLoginEvent(
+        name: name.isNotEmpty ? name : email.split('@').first,
+        email: email,
+        method: method,
+        timestampLabel: 'Today · $hh:$mm',
+      ),
+    );
+  }
+
+  List<AdminCustomerRecord> get adminCustomers {
+    _saveCurrentAccountSnapshot();
+    final list = _accounts.values.map((a) {
+      final spent = a.orders.fold<double>(0, (sum, o) => sum + o.total);
+      return AdminCustomerRecord(
+        name: a.name,
+        email: a.email,
+        phone: a.phone,
+        city: a.city,
+        shippingAddress: a.shippingAddress,
+        tier: a.tier,
+        orderCount: a.orders.length,
+        totalSpent: spent,
+      );
+    }).toList();
+    if (isSignedIn &&
+        userEmail.isNotEmpty &&
+        !_accounts.containsKey(userEmail.trim().toLowerCase())) {
+      final spent = _orders.fold<double>(0, (sum, o) => sum + o.total);
+      list.insert(
+        0,
+        AdminCustomerRecord(
+          name: userName,
+          email: userEmail,
+          phone: phoneNumber,
+          city: city,
+          shippingAddress: shippingAddress,
+          tier: userTier,
+          orderCount: _orders.length,
+          totalSpent: spent,
+        ),
+      );
+    }
+    return list;
+  }
+
+  List<AdminOrderRecord> get adminAllOrders {
+    _saveCurrentAccountSnapshot();
+    final results = <AdminOrderRecord>[];
+    final seen = <String>{};
+    for (final o in _orders) {
+      seen.add(o.orderNumber);
+      results.add(
+        AdminOrderRecord(
+          order: o,
+          customerName: userName.isNotEmpty ? userName : 'Member',
+          customerEmail: userEmail,
+          phone: phoneNumber,
+          shippingAddress: shippingAddress,
+        ),
+      );
+    }
+    for (final a in _accounts.values) {
+      for (final o in a.orders) {
+        if (seen.add(o.orderNumber)) {
+          results.add(
+            AdminOrderRecord(
+              order: o,
+              customerName: a.name,
+              customerEmail: a.email,
+              phone: a.phone,
+              shippingAddress: a.shippingAddress,
+            ),
+          );
+        }
+      }
+    }
+    return results;
+  }
+
+  double get adminTotalRevenue =>
+      adminAllOrders.fold<double>(0, (sum, r) => sum + r.order.total);
+
+  void updateOrderStatus(String orderNumber, String newStatus) {
+    for (var i = 0; i < _orders.length; i++) {
+      if (_orders[i].orderNumber == orderNumber) {
+        final old = _orders[i];
+        _orders[i] = OrderRecord(
+          orderNumber: old.orderNumber,
+          statusLabel: newStatus,
+          etaLabel: newStatus == 'DELIVERED' ? 'Delivered' : old.etaLabel,
+          total: old.total,
+          productName: old.productName,
+          variantLabel: old.variantLabel,
+          imageAsset: old.imageAsset,
+          productId: old.productId,
+          isActive: newStatus != 'DELIVERED',
+          timeline: old.timeline,
+        );
+      }
+    }
+    for (final a in _accounts.values) {
+      for (var i = 0; i < a.orders.length; i++) {
+        if (a.orders[i].orderNumber == orderNumber) {
+          final old = a.orders[i];
+          a.orders[i] = OrderRecord(
+            orderNumber: old.orderNumber,
+            statusLabel: newStatus,
+            etaLabel: newStatus == 'DELIVERED' ? 'Delivered' : old.etaLabel,
+            total: old.total,
+            productName: old.productName,
+            variantLabel: old.variantLabel,
+            imageAsset: old.imageAsset,
+            productId: old.productId,
+            isActive: newStatus != 'DELIVERED',
+            timeline: old.timeline,
+          );
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Admin: update a watch's price and optional stock label across all pages & bags.
   void updateProductPrice(
     String productId,
     double newPrice, {
@@ -935,7 +1074,7 @@ class NShopState extends ChangeNotifier {
     if (idx == -1) return;
     final old = products[idx];
     final nextStock = stockLabel ?? old.stockLabel;
-    products[idx] = Product(
+    final updated = Product(
       id: old.id,
       sku: old.sku,
       name: old.name,
@@ -953,6 +1092,29 @@ class NShopState extends ChangeNotifier {
       materialsDescription: old.materialsDescription,
       shippingDescription: old.shippingDescription,
     );
+    products[idx] = updated;
+    for (var i = 0; i < _bagItems.length; i++) {
+      if (_bagItems[i].product.id == productId) {
+        _bagItems[i] = BagItem(
+          product: updated,
+          colorway: _bagItems[i].colorway,
+          size: _bagItems[i].size,
+          quantity: _bagItems[i].quantity,
+        );
+      }
+    }
+    for (final a in _accounts.values) {
+      for (var i = 0; i < a.bagItems.length; i++) {
+        if (a.bagItems[i].product.id == productId) {
+          a.bagItems[i] = BagItem(
+            product: updated,
+            colorway: a.bagItems[i].colorway,
+            size: a.bagItems[i].size,
+            quantity: a.bagItems[i].quantity,
+          );
+        }
+      }
+    }
     notifyListeners();
   }
 

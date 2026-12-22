@@ -16,6 +16,7 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
   final _adminPasswordCtrl = TextEditingController();
   String? _adminError;
   bool _obscureAdminPw = true;
+  int _adminTab = 0; // 0: Catalog, 1: Orders, 2: Logins & Users
 
   @override
   void dispose() {
@@ -514,6 +515,10 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
       );
     }
 
+    final customers = state.adminCustomers;
+    final allOrders = state.adminAllOrders;
+    final logins = state.loginHistory;
+
     return Scaffold(
       backgroundColor: NShopColors.surface,
       body: SafeArea(
@@ -521,7 +526,7 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
           children: [
             NShopContextualBar(
               title: Text(
-                'Admin · Catalog & Pricing',
+                'Admin · Studio Console',
                 style: NShopTextStyles.headlineSm,
               ),
               trailing: GestureDetector(
@@ -536,179 +541,549 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
             ),
             Expanded(
               child: NShopResponsiveFrame(
-                maxWidth: 880,
+                maxWidth: 920,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(NShopSpacing.pageMargin),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Admin Action Banner
-                      Container(
-                        padding: const EdgeInsets.all(NShopSpacing.gutterLg),
-                        decoration: BoxDecoration(
-                          color: NShopColors.primary,
-                          borderRadius:
-                              BorderRadius.circular(NShopSpacing.radius),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'CATALOG STUDIO',
-                                    style: NShopTextStyles.labelSm.copyWith(
-                                      color: NShopColors.onPrimaryContainer,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Manage watch prices & add new pieces',
-                                    style: NShopTextStyles.titleMd.copyWith(
-                                      color: NShopColors.onPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: NShopSpacing.gutterMd),
-                            NShopPressScale(
-                              onTap: _showAddProductSheet,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: NShopSpacing.gutterLg,
-                                  vertical: NShopSpacing.gutterSm + 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: NShopColors.surfaceContainerLowest,
-                                  borderRadius: BorderRadius.circular(
-                                      NShopSpacing.radius),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                      // Admin KPI Strip
+                      Wrap(
+                        spacing: NShopSpacing.gutterSm,
+                        runSpacing: NShopSpacing.gutterSm,
+                        children: [
+                          _AdminKpiCard(
+                            label: 'REVENUE',
+                            value: formatInr(state.adminTotalRevenue),
+                          ),
+                          _AdminKpiCard(
+                            label: 'ORDERS',
+                            value: '${allOrders.length}',
+                          ),
+                          _AdminKpiCard(
+                            label: 'USERS',
+                            value: '${customers.length}',
+                          ),
+                          _AdminKpiCard(
+                            label: 'LOGINS',
+                            value: '${logins.length}',
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: NShopSpacing.gutterLg),
+
+                      // Admin Section Tabs
+                      Row(
+                        children: [
+                          _AdminTabChip(
+                            label: 'Catalog (${products.length})',
+                            selected: _adminTab == 0,
+                            onTap: () => setState(() => _adminTab = 0),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterSm),
+                          _AdminTabChip(
+                            label: 'Orders (${allOrders.length})',
+                            selected: _adminTab == 1,
+                            onTap: () => setState(() => _adminTab = 1),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterSm),
+                          _AdminTabChip(
+                            label: 'Logins (${logins.length})',
+                            selected: _adminTab == 2,
+                            onTap: () => setState(() => _adminTab = 2),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: NShopSpacing.gutterLg),
+
+                      if (_adminTab == 0) ...[
+                        // Admin Action Banner
+                        Container(
+                          padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                          decoration: BoxDecoration(
+                            color: NShopColors.primary,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(
-                                      Icons.add_rounded,
-                                      size: 18,
-                                      color: NShopColors.primary,
-                                    ),
-                                    const SizedBox(width: 4),
                                     Text(
-                                      'Add watch',
-                                      style: NShopTextStyles.labelMd.copyWith(
-                                        color: NShopColors.primary,
+                                      'CATALOG STUDIO',
+                                      style: NShopTextStyles.labelSm.copyWith(
+                                        color: NShopColors.onPrimaryContainer,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Price & product updates sync to all pages',
+                                      style: NShopTextStyles.titleMd.copyWith(
+                                        color: NShopColors.onPrimary,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: NShopSpacing.gutterXl),
-
-                      Text(
-                        'INVENTORY PRICING (${products.length})',
-                        style: NShopTextStyles.labelSm.copyWith(
-                          color: NShopColors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: NShopSpacing.gutterMd),
-
-                      ...products.asMap().entries.map((entry) {
-                        final p = entry.value;
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                              bottom: NShopSpacing.gutterSm),
-                          child: Container(
-                            padding: const EdgeInsets.all(NShopSpacing.gutterMd),
-                            decoration: BoxDecoration(
-                              color: NShopColors.surfaceContainerLowest,
-                              borderRadius:
-                                  BorderRadius.circular(NShopSpacing.radius),
-                              border: Border.all(
-                                color: NShopColors.outlineVariant,
-                                width: NShopSpacing.borderWidth,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  padding: const EdgeInsets.all(4),
+                              const SizedBox(width: NShopSpacing.gutterMd),
+                              NShopPressScale(
+                                onTap: _showAddProductSheet,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: NShopSpacing.gutterLg,
+                                    vertical: NShopSpacing.gutterSm + 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: NShopColors.surfaceContainerLow,
+                                    color: NShopColors.surfaceContainerLowest,
                                     borderRadius: BorderRadius.circular(
-                                        NShopSpacing.radiusSm),
+                                        NShopSpacing.radius),
                                   ),
-                                  child: Image.asset(
-                                    p.imageAsset,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                                const SizedBox(width: NShopSpacing.gutterMd),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(p.name,
-                                          style: NShopTextStyles.titleMd),
-                                      const SizedBox(height: 2),
+                                      const Icon(
+                                        Icons.add_rounded,
+                                        size: 18,
+                                        color: NShopColors.primary,
+                                      ),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        '${p.sku} · ${p.category.label} · ${p.stockLabel}',
-                                        style: NShopTextStyles.bodySm,
+                                        'Add watch',
+                                        style: NShopTextStyles.labelMd.copyWith(
+                                          color: NShopColors.primary,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: NShopSpacing.gutterSm),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      formatInr(p.price),
-                                      style: NShopTextStyles.monoMd,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        Text(
+                          'INVENTORY PRICING (${products.length})',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        ...products.map((p) {
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                                bottom: NShopSpacing.gutterSm),
+                            child: Container(
+                              padding:
+                                  const EdgeInsets.all(NShopSpacing.gutterMd),
+                              decoration: BoxDecoration(
+                                color: NShopColors.surfaceContainerLowest,
+                                borderRadius:
+                                    BorderRadius.circular(NShopSpacing.radius),
+                                border: Border.all(
+                                  color: NShopColors.outlineVariant,
+                                  width: NShopSpacing.borderWidth,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: NShopColors.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(
+                                          NShopSpacing.radiusSm),
                                     ),
-                                    const SizedBox(height: 4),
-                                    NShopPressScale(
-                                      onTap: () => _showEditPriceSheet(p),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: NShopSpacing.gutterSm,
-                                          vertical: 4,
+                                    child: Image.asset(
+                                      p.imageAsset,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterMd),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(p.name,
+                                            style: NShopTextStyles.titleMd),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${p.sku} · ${p.category.label} · ${p.stockLabel}',
+                                          style: NShopTextStyles.bodySm,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: NShopColors.surfaceContainerLow,
-                                          borderRadius: BorderRadius.circular(
-                                              NShopSpacing.radiusSm),
-                                          border: Border.all(
-                                            color: NShopColors.onSurface,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        formatInr(p.price),
+                                        style: NShopTextStyles.monoMd,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      NShopPressScale(
+                                        onTap: () => _showEditPriceSheet(p),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: NShopSpacing.gutterSm,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                NShopColors.surfaceContainerLow,
+                                            borderRadius: BorderRadius.circular(
+                                                NShopSpacing.radiusSm),
+                                            border: Border.all(
+                                              color: NShopColors.onSurface,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Edit price',
+                                            style: NShopTextStyles.labelSm,
                                           ),
                                         ),
-                                        child: Text(
-                                          'Edit price',
-                                          style: NShopTextStyles.labelSm,
-                                        ),
                                       ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ] else if (_adminTab == 1) ...[
+                        Text(
+                          'CUSTOMER ORDERS (${allOrders.length})',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        if (allOrders.isEmpty)
+                          Container(
+                            padding:
+                                const EdgeInsets.all(NShopSpacing.gutterXl),
+                            decoration: BoxDecoration(
+                              color: NShopColors.surfaceContainerLow,
+                              borderRadius:
+                                  BorderRadius.circular(NShopSpacing.radius),
+                              border:
+                                  Border.all(color: NShopColors.outlineVariant),
+                            ),
+                            child: Text(
+                              'No orders placed yet. Orders placed by customers appear here with delivery details.',
+                              textAlign: TextAlign.center,
+                              style: NShopTextStyles.bodyMd,
+                            ),
+                          )
+                        else
+                          ...allOrders.map((rec) {
+                            final o = rec.order;
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: NShopSpacing.gutterMd),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.all(NShopSpacing.gutterLg),
+                                decoration: BoxDecoration(
+                                  color: NShopColors.surfaceContainerLowest,
+                                  borderRadius: BorderRadius.circular(
+                                      NShopSpacing.radius),
+                                  border: Border.all(
+                                    color: NShopColors.outlineVariant,
+                                    width: NShopSpacing.borderWidth,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Order ${o.orderNumber}',
+                                          style: NShopTextStyles.titleMd,
+                                        ),
+                                        Text(
+                                          formatInr(o.total),
+                                          style: NShopTextStyles.monoMd,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${o.productName} · ${o.variantLabel}',
+                                      style: NShopTextStyles.bodyMd,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Customer: ${rec.customerName} (${rec.customerEmail})'
+                                      '${rec.phone.isNotEmpty ? ' · ${rec.phone}' : ''}',
+                                      style: NShopTextStyles.bodySm,
+                                    ),
+                                    if (rec.shippingAddress.isNotEmpty)
+                                      Text(
+                                        'Address: ${rec.shippingAddress}',
+                                        style: NShopTextStyles.bodySm,
+                                      ),
+                                    const SizedBox(height: NShopSpacing.gutterSm),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        'CONFIRMED',
+                                        'PACKING',
+                                        'SHIPPED',
+                                        'DELIVERED',
+                                      ].map((st) {
+                                        final active = o.statusLabel == st;
+                                        return ChoiceChip(
+                                          label: Text(st,
+                                              style: NShopTextStyles.labelSm),
+                                          selected: active,
+                                          selectedColor:
+                                              NShopColors.primaryContainer,
+                                          onSelected: (_) =>
+                                              state.updateOrderStatus(
+                                                  o.orderNumber, st),
+                                        );
+                                      }).toList(),
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            );
+                          }),
+                      ] else ...[
+                        Text(
+                          'REGISTERED ACCOUNTS (${customers.length})',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
                           ),
-                        );
-                      }),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        if (customers.isEmpty)
+                          Container(
+                            padding:
+                                const EdgeInsets.all(NShopSpacing.gutterLg),
+                            decoration: BoxDecoration(
+                              color: NShopColors.surfaceContainerLow,
+                              borderRadius:
+                                  BorderRadius.circular(NShopSpacing.radius),
+                              border:
+                                  Border.all(color: NShopColors.outlineVariant),
+                            ),
+                            child: Text(
+                              'No customer accounts registered in this session yet.',
+                              style: NShopTextStyles.bodyMd,
+                            ),
+                          )
+                        else
+                          ...customers.map((c) => Padding(
+                                padding: const EdgeInsets.only(
+                                    bottom: NShopSpacing.gutterSm),
+                                child: Container(
+                                  padding: const EdgeInsets.all(
+                                      NShopSpacing.gutterMd),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radius),
+                                    border: Border.all(
+                                        color: NShopColors.outlineVariant),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(c.name,
+                                              style: NShopTextStyles.titleMd),
+                                          Text(
+                                            '${c.orderCount} orders · ${formatInr(c.totalSpent)}',
+                                            style: NShopTextStyles.monoMd,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${c.email}${c.phone.isNotEmpty ? ' · ${c.phone}' : ''}',
+                                        style: NShopTextStyles.bodySm,
+                                      ),
+                                      if (c.shippingAddress.isNotEmpty ||
+                                          c.city.isNotEmpty)
+                                        Text(
+                                          '${c.shippingAddress}${c.city.isNotEmpty ? ' · ${c.city}' : ''}',
+                                          style: NShopTextStyles.bodySm,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              )),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        Text(
+                          'RECENT LOGIN ACTIVITY (${logins.length})',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterMd),
+                        if (logins.isEmpty)
+                          Container(
+                            padding:
+                                const EdgeInsets.all(NShopSpacing.gutterLg),
+                            decoration: BoxDecoration(
+                              color: NShopColors.surfaceContainerLow,
+                              borderRadius:
+                                  BorderRadius.circular(NShopSpacing.radius),
+                              border:
+                                  Border.all(color: NShopColors.outlineVariant),
+                            ),
+                            child: Text(
+                              'No user logins recorded yet.',
+                              style: NShopTextStyles.bodyMd,
+                            ),
+                          )
+                        else
+                          ...logins.map((l) => Padding(
+                                padding: const EdgeInsets.only(
+                                    bottom: NShopSpacing.gutterXs),
+                                child: Container(
+                                  padding: const EdgeInsets.all(
+                                      NShopSpacing.gutterMd),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radius),
+                                    border: Border.all(
+                                        color: NShopColors.outlineVariant),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(l.name,
+                                                style: NShopTextStyles.labelLg),
+                                            Text(
+                                              '${l.email} · ${l.method}',
+                                              style: NShopTextStyles.bodySm,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        l.timestampLabel,
+                                        style: NShopTextStyles.labelSm,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )),
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminKpiCard extends StatelessWidget {
+  const _AdminKpiCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 140),
+      padding: const EdgeInsets.symmetric(
+        horizontal: NShopSpacing.gutterMd,
+        vertical: NShopSpacing.gutterSm + 2,
+      ),
+      decoration: BoxDecoration(
+        color: NShopColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(NShopSpacing.radius),
+        border: Border.all(
+          color: NShopColors.outlineVariant,
+          width: NShopSpacing.borderWidth,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: NShopTextStyles.labelSm.copyWith(
+              color: NShopColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(value, style: NShopTextStyles.monoHeadlineSm),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminTabChip extends StatelessWidget {
+  const _AdminTabChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: NShopPressScale(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: NShopMotion.stateChange,
+          padding: const EdgeInsets.symmetric(vertical: NShopSpacing.gutterSm),
+          decoration: BoxDecoration(
+            color: selected
+                ? NShopColors.primary
+                : NShopColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(NShopSpacing.radius),
+            border: Border.all(
+              color: selected ? NShopColors.primary : NShopColors.outlineVariant,
+              width: NShopSpacing.borderWidth,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: NShopTextStyles.labelMd.copyWith(
+              color: selected ? NShopColors.onPrimary : NShopColors.onSurface,
+            ),
+          ),
         ),
       ),
     );

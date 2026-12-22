@@ -133,3 +133,55 @@ class AppNotification {
 }
 
 enum NotificationTone { secondary, primary, neutral }
+
+class AdminLoginEvent {
+  const AdminLoginEvent({
+    required this.name,
+    required this.email,
+    required this.method,
+    required this.timestampLabel,
+  });
+
+  final String name;
+  final String email;
+  final String method;
+  final String timestampLabel;
+}
+
+class AdminCustomerRecord {
+  const AdminCustomerRecord({
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.city,
+    required this.shippingAddress,
+    required this.tier,
+    required this.orderCount,
+    required this.totalSpent,
+  });
+
+  final String name;
+  final String email;
+  final String phone;
+  final String city;
+  final String shippingAddress;
+  final String tier;
+  final int orderCount;
+  final double totalSpent;
+}
+
+class AdminOrderRecord {
+  const AdminOrderRecord({
+    required this.order,
+    required this.customerName,
+    required this.customerEmail,
+    required this.phone,
+    required this.shippingAddress,
+  });
+
+  final OrderRecord order;
+  final String customerName;
+  final String customerEmail;
+  final String phone;
+  final String shippingAddress;
+}
