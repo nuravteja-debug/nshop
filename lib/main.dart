@@ -91,6 +91,7 @@ class _NShopAppState extends State<NShopApp> {
             case '/orders':
               return nshopRoute<void>(const NShopOrdersScreen());
             case '/admin':
+            case '/admin-login':
               return nshopRoute<void>(const NShopAdminScreen());
             case '/offline':
               return nshopRoute<void>(const NShopOfflineScreen());

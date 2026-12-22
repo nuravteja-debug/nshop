@@ -12,6 +12,18 @@ class NShopAdminScreen extends StatefulWidget {
 }
 
 class _NShopAdminScreenState extends State<NShopAdminScreen> {
+  final _adminEmailCtrl = TextEditingController();
+  final _adminPasswordCtrl = TextEditingController();
+  String? _adminError;
+  bool _obscureAdminPw = true;
+
+  @override
+  void dispose() {
+    _adminEmailCtrl.dispose();
+    _adminPasswordCtrl.dispose();
+    super.dispose();
+  }
+
   static const List<String> _studioImages = [
     'assets/images/watch_01_chrono38.png',
     'assets/images/watch_02_meridian40.png',
@@ -386,6 +398,122 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
     final state = NShopScope.of(context);
     final products = state.products;
 
+    if (!state.isAdmin) {
+      return Scaffold(
+        backgroundColor: NShopColors.surface,
+        body: SafeArea(
+          child: Column(
+            children: [
+              NShopContextualBar(
+                title: Text(
+                  'Admin Studio Login',
+                  style: NShopTextStyles.headlineSm,
+                ),
+              ),
+              Expanded(
+                child: NShopResponsiveFrame(
+                  maxWidth: 460,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                          decoration: BoxDecoration(
+                            color: NShopColors.primary,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'RESTRICTED ACCESS',
+                                style: NShopTextStyles.labelSm.copyWith(
+                                  color: NShopColors.onPrimaryContainer,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'NShop Catalog & Pricing Admin',
+                                style: NShopTextStyles.headlineSm.copyWith(
+                                  color: NShopColors.onPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        Text('Admin email', style: NShopTextStyles.labelMd),
+                        const SizedBox(height: NShopSpacing.gutterXs),
+                        TextField(
+                          controller: _adminEmailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.admin_panel_settings_outlined,
+                                size: 20),
+                            hintText: 'admin@nshop.studio',
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterLg),
+                        Text('Admin password', style: NShopTextStyles.labelMd),
+                        const SizedBox(height: NShopSpacing.gutterXs),
+                        TextField(
+                          controller: _adminPasswordCtrl,
+                          obscureText: _obscureAdminPw,
+                          decoration: InputDecoration(
+                            prefixIcon:
+                                const Icon(Icons.lock_outline_rounded, size: 20),
+                            hintText: 'Enter admin password',
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                  () => _obscureAdminPw = !_obscureAdminPw),
+                              icon: Icon(
+                                _obscureAdminPw
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_adminError != null) ...[
+                          const SizedBox(height: NShopSpacing.gutterMd),
+                          Text(
+                            _adminError!,
+                            style: NShopTextStyles.bodySm.copyWith(
+                              color: NShopColors.error,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        NShopPrimaryButton(
+                          label: 'Sign in to Admin Studio',
+                          leadingIcon: Icons.login_rounded,
+                          onTap: () {
+                            final err = state.signInAsAdmin(
+                              email: _adminEmailCtrl.text,
+                              password: _adminPasswordCtrl.text,
+                            );
+                            if (err != null) {
+                              setState(() => _adminError = err);
+                            } else {
+                              setState(() => _adminError = null);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: NShopColors.surface,
       body: SafeArea(
@@ -396,10 +524,13 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                 'Admin · Catalog & Pricing',
                 style: NShopTextStyles.headlineSm,
               ),
-              trailing: Text(
-                '${products.length} WATCHES',
-                style: NShopTextStyles.labelSm.copyWith(
-                  color: NShopColors.onSurfaceVariant,
+              trailing: GestureDetector(
+                onTap: state.signOutAdmin,
+                child: Text(
+                  'Lock',
+                  style: NShopTextStyles.labelMd.copyWith(
+                    color: NShopColors.secondary,
+                  ),
                 ),
               ),
             ),

@@ -1004,10 +1004,15 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                             ),
                           ),
                           const SizedBox(width: NShopSpacing.gutterSm),
-                          Text(
-                            'v4.2',
-                            style: NShopTextStyles.labelSm.copyWith(
-                              color: NShopColors.onSurfaceVariant,
+                          GestureDetector(
+                            onTap: () => Navigator.of(context)
+                                .pushNamed('/admin-login'),
+                            child: Text(
+                              'Admin Login',
+                              style: NShopTextStyles.labelSm.copyWith(
+                                color: NShopColors.primary,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
                         ],

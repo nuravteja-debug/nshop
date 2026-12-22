@@ -18,10 +18,24 @@ class _UserAccount {
   String password;
   final String tier;
   String phone = '';
+  String shippingAddress = '';
+  String shortAddress = '';
+  String city = '';
+  String paymentSummary = 'Apple Pay ·••• 4242';
+  double walletBalance = 0.0;
+  bool profileCompleted = false;
+  List<OrderRecord> orders = [];
+  Set<String> wishlistIds = {};
+  List<BagItem> bagItems = [];
+  List<AppNotification> notifications = [];
 }
 
 class NShopState extends ChangeNotifier {
   static const String brandName = 'NShop Horology';
+  static const String adminEmail = 'admin@nshop.studio';
+  static const String adminPassword = 'NShop@2026';
+
+  bool isAdmin = false;
 
   NShopState() {
     _authSub = NShopSupabaseService.authStateChanges?.listen(_handleAuthChange);
@@ -459,7 +473,63 @@ class NShopState extends ChangeNotifier {
     return null;
   }
 
-  /// Validates credentials and signs the user in.
+  void _saveCurrentAccountSnapshot() {
+    final key = userEmail.trim().toLowerCase();
+    if (key.isEmpty) return;
+    final account = _accounts[key];
+    if (account == null) return;
+    account.name = userName;
+    account.phone = phoneNumber;
+    account.shippingAddress = shippingAddress;
+    account.shortAddress = shortAddress;
+    account.city = city;
+    account.paymentSummary = paymentSummary;
+    account.walletBalance = walletBalance;
+    account.profileCompleted = profileCompleted;
+    account.orders = List<OrderRecord>.from(_orders);
+    account.wishlistIds = Set<String>.from(_wishlistIds);
+    account.bagItems = _bagItems
+        .map((b) => BagItem(
+              product: b.product,
+              colorway: b.colorway,
+              size: b.size,
+              quantity: b.quantity,
+            ))
+        .toList();
+    account.notifications = List<AppNotification>.from(notifications);
+  }
+
+  void _restoreAccountSnapshot(_UserAccount account) {
+    userName = account.name;
+    userEmail = account.email;
+    userTier = account.tier;
+    phoneNumber = account.phone;
+    shippingAddress = account.shippingAddress;
+    shortAddress = account.shortAddress;
+    city = account.city;
+    paymentSummary = account.paymentSummary;
+    walletBalance = account.walletBalance;
+    profileCompleted = account.profileCompleted;
+    _orders
+      ..clear()
+      ..addAll(account.orders);
+    _wishlistIds
+      ..clear()
+      ..addAll(account.wishlistIds);
+    _bagItems
+      ..clear()
+      ..addAll(account.bagItems.map((b) => BagItem(
+            product: b.product,
+            colorway: b.colorway,
+            size: b.size,
+            quantity: b.quantity,
+          )));
+    notifications
+      ..clear()
+      ..addAll(account.notifications);
+  }
+
+  /// Validates credentials and signs the user in, restoring saved details & orders.
   String? signIn({
     required String email,
     required String password,
@@ -478,12 +548,8 @@ class NShopState extends ChangeNotifier {
     if (account.password != password) {
       return 'Incorrect password. Please try again.';
     }
-    userName = account.name;
-    userEmail = account.email;
-    userTier = account.tier;
-    if (account.phone.isNotEmpty) phoneNumber = account.phone;
+    _restoreAccountSnapshot(account);
     isSignedIn = true;
-    profileCompleted = false;
     currentTabIndex = 0;
     NShopSupabaseService.signInWithEmail(
       email: cleanEmail,
@@ -560,10 +626,42 @@ class NShopState extends ChangeNotifier {
   }
 
   void signOut() {
+    _saveCurrentAccountSnapshot();
     isSignedIn = false;
     profileCompleted = false;
+    userName = '';
+    userEmail = '';
+    phoneNumber = '';
+    shippingAddress = '';
+    shortAddress = '';
+    city = '';
+    _orders.clear();
+    _wishlistIds.clear();
+    _bagItems.clear();
+    notifications.clear();
     currentTabIndex = 0;
     NShopSupabaseService.signOut();
+    notifyListeners();
+  }
+
+  /// Signs into the Admin Catalog & Pricing Console.
+  String? signInAsAdmin({
+    required String email,
+    required String password,
+  }) {
+    if (email.trim().toLowerCase() != adminEmail) {
+      return 'Invalid admin email.';
+    }
+    if (password != adminPassword) {
+      return 'Invalid admin password.';
+    }
+    isAdmin = true;
+    notifyListeners();
+    return null;
+  }
+
+  void signOutAdmin() {
+    isAdmin = false;
     notifyListeners();
   }
 
