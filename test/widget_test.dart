@@ -13,8 +13,14 @@ void main() {
     await tester.pumpWidget(const NShopApp());
     await tester.pump(const Duration(milliseconds: 600));
 
-    // Landing page
-    expect(find.text('Ten numbered watches, built to endure.'), findsOneWidget);
+    // Full-page centered watch landing page -> scroll to next timepiece
+    expect(find.text('Chrono 38'), findsOneWidget);
+    expect(find.text('Scroll for next timepiece'), findsOneWidget);
+    await tester.drag(find.byType(PageView), const Offset(0, -500));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Meridian 40'), findsOneWidget);
+
     await tester.tap(find.text('Sign in'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

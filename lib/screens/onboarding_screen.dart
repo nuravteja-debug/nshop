@@ -1,5 +1,6 @@
-import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../models/nshop_models.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
@@ -7,20 +8,14 @@ import 'login_screen.dart';
 import 'main_shell.dart';
 import 'product_detail_screen.dart';
 
-class _OnboardingStep {
-  const _OnboardingStep({
-    required this.eyebrow,
-    required this.title,
-    required this.description,
-    required this.highlightModel,
-    required this.priceTag,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String description;
-  final String highlightModel;
-  final String priceTag;
+class _ScrollDragBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
 }
 
 class NShopOnboardingScreen extends StatefulWidget {
@@ -31,48 +26,18 @@ class NShopOnboardingScreen extends StatefulWidget {
 }
 
 class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
-  static const List<_OnboardingStep> _steps = [
-    _OnboardingStep(
-      eyebrow: '01 / NSHOP HOROLOGY',
-      title: 'Ten numbered watches, built to endure.',
-      description:
-          'Edition 01 introduces ten brushed steel and titanium timepieces engineered for daily precision.',
-      highlightModel: 'Chrono 38 · NH-CHR-01',
-      priceTag: '\$320.00',
-    ),
-    _OnboardingStep(
-      eyebrow: '02 / SWISS-REGULATED',
-      title: 'Sapphire crystal & 200m seals.',
-      description:
-          'Every timepiece is pressure-tested, regulated at our San Francisco studio, and individually numbered.',
-      highlightModel: 'Meridian 40 · NH-AUT-02',
-      priceTag: '\$480.00',
-    ),
-    _OnboardingStep(
-      eyebrow: '03 / INSURED COURIER',
-      title: '2-day delivery, tracked live.',
-      description:
-          'Complimentary insured express courier with signature delivery and 30-day collector returns.',
-      highlightModel: 'Horizon 40 · NH-AUT-10',
-      priceTag: '\$560.00',
-    ),
-  ];
-
-  int _index = 0;
-  Timer? _autoTimer;
+  late final PageController _pageController;
+  int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _autoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted) return;
-      setState(() => _index = (_index + 1) % _steps.length);
-    });
+    _pageController = PageController();
   }
 
   @override
   void dispose() {
-    _autoTimer?.cancel();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -88,381 +53,451 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
     );
   }
 
+  void _scrollToWatch(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 620),
+      curve: NShopMotion.easeDrawerSlide,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = NShopScope.of(context);
-    final step = _steps[_index];
-    final isWide = MediaQuery.sizeOf(context).width >= 780;
-    final previewWatches = state.products.take(4).toList();
+    final watches = state.products;
+    final isWide = MediaQuery.sizeOf(context).width >= 760;
 
     return Scaffold(
       backgroundColor: NShopColors.surface,
       body: SafeArea(
-        child: NShopResponsiveFrame(
-          maxWidth: 1120,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: NShopSpacing.pageMargin,
-              vertical: NShopSpacing.gutterXl,
+        child: Stack(
+          children: [
+            // Full-Page Vertical Scroll Showcase with Scroll-Linked Animations
+            ScrollConfiguration(
+              behavior: _ScrollDragBehavior(),
+              child: PageView.builder(
+                controller: _pageController,
+                scrollDirection: Axis.vertical,
+                itemCount: watches.length,
+                onPageChanged: (i) => setState(() => _currentIndex = i),
+                itemBuilder: (context, index) {
+                  return AnimatedBuilder(
+                    animation: _pageController,
+                    builder: (context, child) {
+                      final double page = _pageController.hasClients &&
+                              _pageController.position.haveDimensions
+                          ? (_pageController.page ?? _currentIndex.toDouble())
+                          : _currentIndex.toDouble();
+                      final double delta = page - index;
+                      final double absDelta = delta.abs().clamp(0.0, 1.0);
+                      final double scale = 1.0 - (absDelta * 0.14);
+                      final double opacity = (1.0 - absDelta * 1.25).clamp(0.0, 1.0);
+                      final double translateY = delta * 56;
+                      final double tilt = delta * 0.05;
+
+                      return _CenteredWatchSlide(
+                        watch: watches[index],
+                        index: index,
+                        totalCount: watches.length,
+                        isWide: isWide,
+                        scale: scale,
+                        opacity: opacity,
+                        translateY: translateY,
+                        tilt: tilt,
+                        onViewWatch: () => Navigator.of(context).push(
+                          nshopRoute<void>(
+                            NShopProductDetailScreen(product: watches[index]),
+                          ),
+                        ),
+                        onExploreAll: _enterStorefront,
+                        onNext: index < watches.length - 1
+                            ? () => _scrollToWatch(index + 1)
+                            : _enterStorefront,
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top Brand & Sign In
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              borderRadius:
-                                  BorderRadius.circular(NShopSpacing.radius),
-                              border: Border.all(
-                                color: NShopColors.onSurface,
-                                width: NShopSpacing.borderWidth,
-                              ),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Image.asset(
-                              'assets/images/nshop_logo.jpg',
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const SizedBox(width: NShopSpacing.gutterSm),
-                          Flexible(
-                            child: Text(
-                              'NShop Horology',
-                              overflow: TextOverflow.ellipsis,
-                              style: NShopTextStyles.headlineSm,
-                            ),
-                          ),
-                        ],
-                      ),
+
+            // Pinned Minimal Top Brand Header
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: NShopColors.surface.withValues(alpha: 0.94),
+                  border: const Border(
+                    bottom: BorderSide(
+                      color: NShopColors.outlineVariant,
+                      width: NShopSpacing.borderWidth,
                     ),
-                    NShopPressScale(
-                      pressedScale: 0.96,
-                      onTap: _goToLogin,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: NShopSpacing.gutterLg,
-                          vertical: NShopSpacing.gutterSm,
-                        ),
-                        decoration: BoxDecoration(
-                          color: NShopColors.surfaceContainerLowest,
-                          borderRadius:
-                              BorderRadius.circular(NShopSpacing.radius),
-                          border: Border.all(
-                            color: NShopColors.onSurface,
-                            width: NShopSpacing.borderWidth,
-                          ),
-                        ),
-                        child: Text(
-                          'Sign in',
-                          style: NShopTextStyles.labelMd.copyWith(
-                            color: NShopColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-
-                const SizedBox(height: NShopSpacing.gutterMd),
-                const NShopAnimatedBrandHeader(),
-                const SizedBox(height: NShopSpacing.gutterXl),
-
-                // Auto-Advancing Primary Landing Showcase
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                              right: NShopSpacing.section),
-                          child: _buildCopyAndActions(step),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 6,
-                        child: _buildShowcaseImage(step),
-                      ),
-                    ],
-                  )
-                else ...[
-                  _buildShowcaseImage(step),
-                  const SizedBox(height: NShopSpacing.gutterXl),
-                  _buildCopyAndActions(step),
-                ],
-
-                const SizedBox(height: NShopSpacing.section),
-
-                // Watch Collection Preview Strip right on the Landing Page
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Featured Timepieces',
-                        overflow: TextOverflow.ellipsis,
-                        style: NShopTextStyles.headlineSm,
-                      ),
+                child: NShopResponsiveFrame(
+                  maxWidth: 1120,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NShopSpacing.pageMargin,
+                      vertical: NShopSpacing.gutterMd,
                     ),
-                    const SizedBox(width: NShopSpacing.gutterSm),
-                    GestureDetector(
-                      onTap: _enterStorefront,
-                      child: Text(
-                        'View all 10 →',
-                        style: NShopTextStyles.labelMd.copyWith(
-                          color: NShopColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: NShopSpacing.gutterMd),
-
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols = constraints.maxWidth >= 720 ? 4 : 2;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: previewWatches.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: NShopSpacing.gutterMd,
-                        mainAxisSpacing: NShopSpacing.gutterMd,
-                        childAspectRatio: 0.72,
-                      ),
-                      itemBuilder: (context, i) {
-                        final watch = previewWatches[i];
-                        return NShopStaggerEntrance(
-                          index: i,
-                          child: NShopPressScale(
-                            onTap: () => Navigator.of(context).push(
-                              nshopRoute<void>(
-                                NShopProductDetailScreen(product: watch),
-                              ),
-                            ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: NShopColors.surfaceContainerLowest,
-                                borderRadius:
-                                    BorderRadius.circular(NShopSpacing.radius),
-                                border: Border.all(
-                                  color: NShopColors.outlineVariant,
-                                  width: NShopSpacing.borderWidth,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  borderRadius:
+                                      BorderRadius.circular(NShopSpacing.radius),
+                                  border: Border.all(
+                                    color: NShopColors.onSurface,
+                                    width: NShopSpacing.borderWidth,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Image.asset(
+                                  'assets/images/nshop_logo.jpg',
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: Hero(
-                                      tag: 'landing-${watch.id}',
-                                      child: Image.asset(
-                                        watch.imageAsset,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
+                              const SizedBox(width: NShopSpacing.gutterSm),
+                              Flexible(
+                                child: Text(
+                                  'NShop Horology',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NShopTextStyles.headlineSm,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isWide) ...[
+                              NShopPressScale(
+                                pressedScale: 0.96,
+                                onTap: _enterStorefront,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: NShopSpacing.gutterMd,
+                                    vertical: NShopSpacing.gutterSm,
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(
-                                        NShopSpacing.gutterSm),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          watch.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: NShopTextStyles.titleMd,
-                                        ),
-                                        Text(
-                                          '\$${watch.price.toStringAsFixed(0)}',
-                                          style: NShopTextStyles.monoMd,
-                                        ),
-                                      ],
-                                    ),
+                                  child: Text(
+                                    'Collection (10)',
+                                    style: NShopTextStyles.labelMd,
                                   ),
-                                ],
+                                ),
+                              ),
+                              const SizedBox(width: NShopSpacing.gutterSm),
+                            ],
+                            NShopPressScale(
+                              pressedScale: 0.96,
+                              onTap: _goToLogin,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: NShopSpacing.gutterLg,
+                                  vertical: NShopSpacing.gutterSm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: NShopColors.primary,
+                                  borderRadius: BorderRadius.circular(
+                                      NShopSpacing.radius),
+                                  border: Border.all(
+                                    color: NShopColors.primary,
+                                    width: NShopSpacing.borderWidth,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Sign in',
+                                  style: NShopTextStyles.labelMd.copyWith(
+                                    color: NShopColors.onPrimary,
+                                  ),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Right-Side Vertical Watch Progress Rail
+            Positioned(
+              right: isWide ? 24 : 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: NShopSpacing.gutterSm,
+                    horizontal: NShopSpacing.gutterXs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: NShopColors.surfaceContainerLowest
+                        .withValues(alpha: 0.9),
+                    borderRadius:
+                        BorderRadius.circular(NShopSpacing.radiusFull),
+                    border: Border.all(color: NShopColors.outlineVariant),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(watches.length, (i) {
+                      final active = i == _currentIndex;
+                      return GestureDetector(
+                        onTap: () => _scrollToWatch(i),
+                        child: AnimatedContainer(
+                          duration: NShopMotion.stateChange,
+                          margin: const EdgeInsets.symmetric(vertical: 3),
+                          width: 6,
+                          height: active ? 22 : 6,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? NShopColors.secondary
+                                : NShopColors.outlineVariant,
+                            borderRadius: BorderRadius.circular(
+                                NShopSpacing.radiusFull),
                           ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildShowcaseImage(_OnboardingStep step) {
-    return Container(
-      decoration: BoxDecoration(
-        color: NShopColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(NShopSpacing.radius),
-        border: Border.all(
-          color: NShopColors.onSurface,
-          width: NShopSpacing.borderWidth,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 11,
-            child: AnimatedSwitcher(
-              duration: NShopMotion.drawerSlide,
-              child: NShopHeroImage(
-                key: ValueKey('slide-$_index'),
-                assetPath: 'assets/images/product_watch_steel.jpg',
-              ),
-            ),
-          ),
-          Positioned(
-            left: NShopSpacing.gutterMd,
-            right: NShopSpacing.gutterMd,
-            bottom: NShopSpacing.gutterMd,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: NShopSpacing.gutterMd,
-                vertical: NShopSpacing.gutterSm,
-              ),
-              decoration: BoxDecoration(
-                color: NShopColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(NShopSpacing.radius),
-                border: Border.all(
-                  color: NShopColors.onSurface,
-                  width: NShopSpacing.borderWidth,
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      step.highlightModel,
-                      overflow: TextOverflow.ellipsis,
-                      style: NShopTextStyles.labelSm,
-                    ),
+                        ),
+                      );
+                    }),
                   ),
-                  const SizedBox(width: NShopSpacing.gutterSm),
-                  Text(
-                    step.priceTag,
-                    style: NShopTextStyles.monoMd.copyWith(
-                      color: NShopColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCopyAndActions(_OnboardingStep step) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AnimatedSwitcher(
-          duration: NShopMotion.surfaceEnter,
-          transitionBuilder: (child, anim) {
-            return FadeTransition(
-              opacity: anim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0.05, 0),
-                  end: Offset.zero,
-                ).animate(CurvedAnimation(
-                  parent: anim,
-                  curve: NShopMotion.easeDrawerSlide,
-                )),
-                child: child,
-              ),
-            );
-          },
-          child: Column(
-            key: ValueKey(_index),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                step.eyebrow,
-                style: NShopTextStyles.labelSm.copyWith(
-                  color: NShopColors.secondary,
                 ),
               ),
-              const SizedBox(height: NShopSpacing.gutterSm),
-              Text(
-                step.title,
-                style: NShopTextStyles.displayLgMobile,
-              ),
-              const SizedBox(height: NShopSpacing.gutterSm),
-              Text(
-                step.description,
-                style: NShopTextStyles.bodyMd.copyWith(
-                  color: NShopColors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: NShopSpacing.gutterLg),
-        Row(
-          children: List.generate(_steps.length, (i) {
-            final active = i == _index;
-            return GestureDetector(
-              onTap: () => setState(() => _index = i),
-              child: AnimatedContainer(
-                duration: NShopMotion.stateChange,
-                margin: const EdgeInsets.only(right: NShopSpacing.gutterXs),
-                height: 6,
-                width: active ? 32 : 12,
-                decoration: BoxDecoration(
-                  color: active
-                      ? NShopColors.primary
-                      : NShopColors.outlineVariant,
-                  borderRadius:
-                      BorderRadius.circular(NShopSpacing.radiusFull),
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: NShopSpacing.gutterLg),
-        Row(
-          children: [
-            Expanded(
-              child: NShopPrimaryButton(
-                label: 'Explore 10 watches',
-                trailingIcon: Icons.arrow_forward_rounded,
-                onTap: _enterStorefront,
-              ),
-            ),
-            const SizedBox(width: NShopSpacing.gutterSm),
-            NShopSecondaryButton(
-              label: 'Account',
-              expand: false,
-              onTap: _goToLogin,
             ),
           ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _CenteredWatchSlide extends StatelessWidget {
+  const _CenteredWatchSlide({
+    required this.watch,
+    required this.index,
+    required this.totalCount,
+    required this.isWide,
+    required this.scale,
+    required this.opacity,
+    required this.translateY,
+    required this.tilt,
+    required this.onViewWatch,
+    required this.onExploreAll,
+    required this.onNext,
+  });
+
+  final Product watch;
+  final int index;
+  final int totalCount;
+  final bool isWide;
+  final double scale;
+  final double opacity;
+  final double translateY;
+  final double tilt;
+  final VoidCallback onViewWatch;
+  final VoidCallback onExploreAll;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final numLabel = (index + 1).toString().padLeft(2, '0');
+    final totalLabel = totalCount.toString().padLeft(2, '0');
+
+    return NShopResponsiveFrame(
+      maxWidth: 960,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          NShopSpacing.pageMargin,
+          76,
+          NShopSpacing.pageMargin + 16,
+          NShopSpacing.gutterLg,
+        ),
+        child: Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(0, translateY),
+            child: Transform.scale(
+              scale: scale,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (index == 0) ...[
+                    const NShopAnimatedBrandHeader(),
+                    const SizedBox(height: NShopSpacing.gutterLg),
+                  ],
+
+                  // Centered Watch Showcase Card
+                  Flexible(
+                    child: GestureDetector(
+                      onTap: onViewWatch,
+                      child: Transform.rotate(
+                        angle: tilt,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: isWide ? 420 : 310,
+                            maxHeight: isWide ? 360 : 280,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLowest,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.onSurface,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Hero(
+                                tag: 'landing-${watch.id}',
+                                child: Image.asset(
+                                  watch.imageAsset,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              Positioned(
+                                top: NShopSpacing.gutterMd,
+                                left: NShopSpacing.gutterMd,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: NShopSpacing.gutterSm,
+                                    vertical: NShopSpacing.gutterXs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radiusFull),
+                                    border:
+                                        Border.all(color: NShopColors.onSurface),
+                                  ),
+                                  child: Text(
+                                    '$numLabel / $totalLabel · ${watch.category.label.toUpperCase()}',
+                                    style: NShopTextStyles.labelSm,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: NShopSpacing.gutterMd,
+                                right: NShopSpacing.gutterMd,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: NShopSpacing.gutterMd,
+                                    vertical: NShopSpacing.gutterXs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: NShopColors.primary,
+                                    borderRadius: BorderRadius.circular(
+                                        NShopSpacing.radiusFull),
+                                  ),
+                                  child: Text(
+                                    '\$${watch.price.toStringAsFixed(0)}',
+                                    style: NShopTextStyles.monoMd.copyWith(
+                                      color: NShopColors.onPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: NShopSpacing.gutterLg),
+
+                  // Centered Watch Title & Subtitle
+                  Text(
+                    watch.name,
+                    textAlign: TextAlign.center,
+                    style: isWide
+                        ? NShopTextStyles.displayLg
+                        : NShopTextStyles.headlineLg,
+                  ),
+                  const SizedBox(height: NShopSpacing.gutterXs),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Text(
+                      '${watch.subtitle} · ${watch.defaultColorway}',
+                      textAlign: TextAlign.center,
+                      style: NShopTextStyles.bodyMd.copyWith(
+                        color: NShopColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: NShopSpacing.gutterLg),
+
+                  // Centered CTAs
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: NShopPrimaryButton(
+                            label: 'Inspect watch',
+                            trailingIcon: Icons.arrow_forward_rounded,
+                            onTap: onViewWatch,
+                          ),
+                        ),
+                        const SizedBox(width: NShopSpacing.gutterSm),
+                        NShopSecondaryButton(
+                          label: 'All 10',
+                          expand: false,
+                          onTap: onExploreAll,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: NShopSpacing.gutterMd),
+
+                  // Scroll Next Prompt
+                  GestureDetector(
+                    onTap: onNext,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            index < totalCount - 1
+                                ? 'Scroll for next timepiece'
+                                : 'Enter full collection',
+                            overflow: TextOverflow.ellipsis,
+                            style: NShopTextStyles.labelSm.copyWith(
+                              color: NShopColors.secondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          index < totalCount - 1
+                              ? Icons.keyboard_arrow_down_rounded
+                              : Icons.arrow_forward_rounded,
+                          size: 18,
+                          color: NShopColors.secondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
