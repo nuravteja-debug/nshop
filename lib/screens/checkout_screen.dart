@@ -175,8 +175,10 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+                  : NShopResponsiveFrame(
+                      maxWidth: 820,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(NShopSpacing.pageMargin),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -539,6 +541,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                         ],
                       ),
                     ),
+                  ),
             ),
 
             if (!_confirmed)

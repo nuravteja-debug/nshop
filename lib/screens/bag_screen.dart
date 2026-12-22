@@ -85,8 +85,10 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+                  : NShopResponsiveFrame(
+                      maxWidth: 820,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(NShopSpacing.pageMargin),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -420,6 +422,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                         ],
                       ),
                     ),
+                  ),
             ),
 
             if (items.isNotEmpty)

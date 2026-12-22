@@ -174,20 +174,15 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
               ),
             ),
 
-            // Scrollable Body
+            // Scrollable Body (2-Column Website Layout on Wide Screens)
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  NShopSpacing.pageMargin,
-                  NShopSpacing.gutterLg,
-                  NShopSpacing.pageMargin,
-                  NShopSpacing.gutterXl,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Media Showcase
-                    NShopStaggerEntrance(
+              child: NShopResponsiveFrame(
+                maxWidth: 1080,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 780;
+
+                    final mediaCard = NShopStaggerEntrance(
                       index: 0,
                       child: Container(
                         decoration: BoxDecoration(
@@ -270,238 +265,274 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                           ],
                         ),
                       ),
-                    ),
+                    );
 
-                    const SizedBox(height: NShopSpacing.gutterXl),
-
-                    // Title, Rating & Price
-                    NShopStaggerEntrance(
-                      index: 1,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    final detailsColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Title, Rating & Price
+                        NShopStaggerEntrance(
+                          index: 1,
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      product.name,
-                                      style: NShopTextStyles.headlineLg,
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          product.name,
+                                          style: NShopTextStyles.headlineLg,
+                                        ),
+                                        const SizedBox(
+                                            height: NShopSpacing.gutterXs),
+                                        Text(
+                                          product.subtitle,
+                                          style: NShopTextStyles.bodyMd
+                                              .copyWith(
+                                            color: NShopColors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: NShopSpacing.gutterXs),
-                                    Text(
-                                      product.subtitle,
-                                      style: NShopTextStyles.bodyMd.copyWith(
-                                        color: NShopColors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterMd),
+                                  Text(
+                                    '\$${product.price.toStringAsFixed(0)}',
+                                    style: NShopTextStyles.monoHeadlineMd,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterSm),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    size: 16,
+                                    color: NShopColors.secondary,
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterXs),
+                                  Text(
+                                    '${product.rating}',
+                                    style: NShopTextStyles.labelSm,
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  Text(
+                                    '(${product.reviewCount} verified reviews)',
+                                    style: NShopTextStyles.bodySm,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: NShopSpacing.gutterXl),
+
+                        // Colorway Selector
+                        NShopStaggerEntrance(
+                          index: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Colorway',
+                                      style: NShopTextStyles.labelMd),
+                                  Text(
+                                    _selectedColorway,
+                                    style: NShopTextStyles.bodySm,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterSm),
+                              Row(
+                                children: product.colorways.map((c) {
+                                  final selected = c.name == _selectedColorway;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(
+                                        right: NShopSpacing.gutterMd),
+                                    child: NShopPressScale(
+                                      pressedScale: 0.92,
+                                      onTap: () => setState(
+                                          () => _selectedColorway = c.name),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: selected
+                                                ? NShopColors.onSurface
+                                                : Colors.transparent,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: c.color,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: selected
+                                                  ? NShopColors.onSurface
+                                                  : NShopColors.outlineVariant,
+                                              width: NShopSpacing.borderWidth,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ],
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: NShopSpacing.gutterXl),
+
+                        // Size Selector Grid
+                        NShopStaggerEntrance(
+                          index: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Select case size',
+                                      style: NShopTextStyles.labelMd),
+                                  GestureDetector(
+                                    onTap: _showSizeGuideSheet,
+                                    child: Text(
+                                      'Size guide',
+                                      style: NShopTextStyles.labelMd.copyWith(
+                                        color: NShopColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterSm),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: product.sizes.length,
+                                gridDelegate:
+                                    const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  crossAxisSpacing: NShopSpacing.gutterSm,
+                                  mainAxisSpacing: NShopSpacing.gutterSm,
+                                  childAspectRatio: 2.3,
                                 ),
-                              ),
-                              const SizedBox(width: NShopSpacing.gutterMd),
-                              Text(
-                                '\$${product.price.toStringAsFixed(0)}',
-                                style: NShopTextStyles.monoHeadlineMd,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: NShopSpacing.gutterSm),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 16,
-                                color: NShopColors.secondary,
-                              ),
-                              const SizedBox(width: NShopSpacing.gutterXs),
-                              Text(
-                                '${product.rating}',
-                                style: NShopTextStyles.labelSm,
-                              ),
-                              const SizedBox(width: NShopSpacing.gutterSm),
-                              Text(
-                                '(${product.reviewCount} verified reviews)',
-                                style: NShopTextStyles.bodySm,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: NShopSpacing.gutterXl),
-
-                    // Colorway Selector
-                    NShopStaggerEntrance(
-                      index: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Colorway', style: NShopTextStyles.labelMd),
-                              Text(
-                                _selectedColorway,
-                                style: NShopTextStyles.bodySm,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: NShopSpacing.gutterSm),
-                          Row(
-                            children: product.colorways.map((c) {
-                              final selected = c.name == _selectedColorway;
-                              return Padding(
-                                padding: const EdgeInsets.only(
-                                    right: NShopSpacing.gutterMd),
-                                child: NShopPressScale(
-                                  pressedScale: 0.92,
-                                  onTap: () => setState(
-                                      () => _selectedColorway = c.name),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: selected
-                                            ? NShopColors.onSurface
-                                            : Colors.transparent,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
+                                itemBuilder: (context, index) {
+                                  final size = product.sizes[index];
+                                  final selected = size == _selectedSize;
+                                  return NShopPressScale(
+                                    pressedScale: 0.96,
+                                    onTap: () =>
+                                        setState(() => _selectedSize = size),
+                                    child: AnimatedContainer(
+                                      duration: NShopMotion.stateChange,
                                       decoration: BoxDecoration(
-                                        color: c.color,
-                                        shape: BoxShape.circle,
+                                        color: selected
+                                            ? NShopColors.primary
+                                            : NShopColors
+                                                .surfaceContainerLowest,
+                                        borderRadius: BorderRadius.circular(
+                                            NShopSpacing.radius),
                                         border: Border.all(
                                           color: selected
-                                              ? NShopColors.onSurface
+                                              ? NShopColors.primary
                                               : NShopColors.outlineVariant,
                                           width: NShopSpacing.borderWidth,
                                         ),
                                       ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        size,
+                                        style: NShopTextStyles.labelSm.copyWith(
+                                          color: selected
+                                              ? NShopColors.onPrimary
+                                              : NShopColors.onSurface,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: NShopSpacing.gutterXl),
-
-                    // Size Selector Grid
-                    NShopStaggerEntrance(
-                      index: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Select size',
-                                  style: NShopTextStyles.labelMd),
-                              GestureDetector(
-                                onTap: _showSizeGuideSheet,
-                                child: Text(
-                                  'Size guide',
-                                  style: NShopTextStyles.labelMd.copyWith(
-                                    color: NShopColors.primary,
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ],
                           ),
-                          const SizedBox(height: NShopSpacing.gutterSm),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: product.sizes.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              crossAxisSpacing: NShopSpacing.gutterSm,
-                              mainAxisSpacing: NShopSpacing.gutterSm,
-                              childAspectRatio: 2.3,
+                        ),
+
+                        const SizedBox(height: NShopSpacing.gutterXl),
+
+                        // Expandable Spec Accordions
+                        Container(
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              top: BorderSide(
+                                color: NShopColors.outlineVariant,
+                                width: NShopSpacing.borderWidth,
+                              ),
                             ),
-                            itemBuilder: (context, index) {
-                              final size = product.sizes[index];
-                              final selected = size == _selectedSize;
-                              return NShopPressScale(
-                                pressedScale: 0.96,
-                                onTap: () =>
-                                    setState(() => _selectedSize = size),
-                                child: AnimatedContainer(
-                                  duration: NShopMotion.stateChange,
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? NShopColors.primary
-                                        : NShopColors.surfaceContainerLowest,
-                                    borderRadius: BorderRadius.circular(
-                                        NShopSpacing.radius),
-                                    border: Border.all(
-                                      color: selected
-                                          ? NShopColors.primary
-                                          : NShopColors.outlineVariant,
-                                      width: NShopSpacing.borderWidth,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    size,
-                                    style: NShopTextStyles.labelSm.copyWith(
-                                      color: selected
-                                          ? NShopColors.onPrimary
-                                          : NShopColors.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
                           ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: NShopSpacing.gutterXl),
-
-                    // Expandable Spec Accordions
-                    Container(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: NShopColors.outlineVariant,
-                            width: NShopSpacing.borderWidth,
+                          child: Column(
+                            children: [
+                              _SpecAccordion(
+                                title: 'Materials & craft',
+                                body: product.materialsDescription,
+                                expanded: _materialsExpanded,
+                                onToggle: () => setState(() =>
+                                    _materialsExpanded = !_materialsExpanded),
+                              ),
+                              _SpecAccordion(
+                                title: 'Shipping & returns',
+                                body: product.shippingDescription,
+                                expanded: _shippingExpanded,
+                                onToggle: () => setState(() =>
+                                    _shippingExpanded = !_shippingExpanded),
+                              ),
+                            ],
                           ),
                         ),
+                      ],
+                    );
+
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        NShopSpacing.pageMargin,
+                        NShopSpacing.gutterLg,
+                        NShopSpacing.pageMargin,
+                        NShopSpacing.gutterXl,
                       ),
-                      child: Column(
-                        children: [
-                          _SpecAccordion(
-                            title: 'Materials & craft',
-                            body: product.materialsDescription,
-                            expanded: _materialsExpanded,
-                            onToggle: () => setState(
-                                () => _materialsExpanded = !_materialsExpanded),
-                          ),
-                          _SpecAccordion(
-                            title: 'Shipping & returns',
-                            body: product.shippingDescription,
-                            expanded: _shippingExpanded,
-                            onToggle: () => setState(
-                                () => _shippingExpanded = !_shippingExpanded),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                      child: isWide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 5, child: mediaCard),
+                                const SizedBox(width: NShopSpacing.section),
+                                Expanded(flex: 6, child: detailsColumn),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                mediaCard,
+                                const SizedBox(height: NShopSpacing.gutterXl),
+                                detailsColumn,
+                              ],
+                            ),
+                    );
+                  },
                 ),
               ),
             ),

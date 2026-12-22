@@ -35,8 +35,10 @@ class NShopSettingsScreen extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(NShopSpacing.pageMargin),
+          child: NShopResponsiveFrame(
+            maxWidth: 820,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(NShopSpacing.pageMargin),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -511,6 +513,7 @@ class NShopSettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ],

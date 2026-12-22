@@ -69,7 +69,7 @@ class NShopState extends ChangeNotifier {
       price: 480,
       rating: 4.9,
       reviewCount: 98,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_meridian_40.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -92,7 +92,7 @@ class NShopState extends ChangeNotifier {
       price: 265,
       rating: 4.8,
       reviewCount: 114,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_apex_field_36.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -114,7 +114,7 @@ class NShopState extends ChangeNotifier {
       price: 390,
       rating: 4.9,
       reviewCount: 76,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_solstice_37.jpg',
       stockLabel: 'LOW STOCK · 37MM',
       isLowStock: true,
       colorways: [
@@ -137,7 +137,7 @@ class NShopState extends ChangeNotifier {
       price: 450,
       rating: 4.9,
       reviewCount: 64,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_atelier_chrono.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -159,7 +159,7 @@ class NShopState extends ChangeNotifier {
       price: 520,
       rating: 5.0,
       reviewCount: 53,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_valencia_auto.jpg',
       stockLabel: 'LIMITED · 50 PCS',
       isLowStock: true,
       colorways: [
@@ -182,7 +182,7 @@ class NShopState extends ChangeNotifier {
       price: 310,
       rating: 4.8,
       reviewCount: 89,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_scout_38.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -204,7 +204,7 @@ class NShopState extends ChangeNotifier {
       price: 410,
       rating: 4.9,
       reviewCount: 47,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_monolith_36.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -227,7 +227,7 @@ class NShopState extends ChangeNotifier {
       price: 435,
       rating: 4.9,
       reviewCount: 71,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_nordic_41.jpg',
       stockLabel: 'IN STOCK',
       isLowStock: false,
       colorways: [
@@ -249,7 +249,7 @@ class NShopState extends ChangeNotifier {
       price: 560,
       rating: 5.0,
       reviewCount: 39,
-      imageAsset: 'assets/images/product_watch_steel.jpg',
+      imageAsset: 'assets/images/watch_horizon_40.jpg',
       stockLabel: 'EDITION 01',
       isLowStock: false,
       colorways: [
