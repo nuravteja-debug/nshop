@@ -4,6 +4,9 @@
   "observability": {
     "enabled": true
   },
+  "build": {
+    "command": "if command -v flutter >/dev/null 2>&1; then flutter build web --release --pwa-strategy=none --no-web-resources-cdn; else if [ ! -d .flutter-sdk ]; then git clone https://github.com/flutter/flutter.git -b stable --depth 1 .flutter-sdk; fi && ./.flutter-sdk/bin/flutter build web --release --pwa-strategy=none --no-web-resources-cdn; fi"
+  },
   "assets": {
     "directory": "build/web",
     "not_found_handling": "single-page-application"
