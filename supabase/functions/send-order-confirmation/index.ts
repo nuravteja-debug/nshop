@@ -45,23 +45,43 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const isDelivered = (body.status ?? "").toUpperCase() === "DELIVERED";
+    const statusUpper = (body.status ?? "CONFIRMED").toUpperCase();
+    const isDelivered = statusUpper === "DELIVERED";
+    const isCancelled = statusUpper === "CANCELLED";
     const formattedTotal = formatInr(Number(body.total ?? 0));
-    const paymentMethod = body.paymentMethod || "Card";
-    const badgeText = isDelivered ? `DELIVERED · ${body.orderNumber}` : `ORDER ${body.orderNumber}`;
-    const heading = isDelivered
-      ? `Delivered, ${body.customerName || "Member"}.`
-      : `Payment confirmed, ${body.customerName || "Member"}.`;
-    const intro = isDelivered
-      ? "Your NShop Horology Edition 01 timepiece has been delivered. Thank you for collecting with us."
-      : "Your Edition 01 timepiece is being prepared and inspected at our NShop Horology atelier.";
+    const paymentMethod = body.paymentMethod || "Razorpay";
+
+    const badgeText = isCancelled
+      ? `CANCELLED · ${body.orderNumber}`
+      : isDelivered
+        ? `DELIVERED · ${body.orderNumber}`
+        : `CONFIRMED · ${body.orderNumber}`;
+    const badgeColor = isCancelled ? "#93000A" : isDelivered ? "#002B1E" : "#A73918";
+    const badgeBg = isCancelled ? "#FFDAD6" : isDelivered ? "#BBEDD6" : "#FFDBD1";
+
+    const heading = isCancelled
+      ? `Order cancelled, ${body.customerName || "Member"}.`
+      : isDelivered
+        ? `Delivered, ${body.customerName || "Member"}.`
+        : `Order placed successfully, ${body.customerName || "Member"}.`;
+    const intro = isCancelled
+      ? "Your NShop Horology order has been cancelled. Any eligible Razorpay refund will be processed to your original payment method within 3–5 business days."
+      : isDelivered
+        ? "Your NShop Horology Edition 01 timepiece has been delivered. Thank you for collecting with us."
+        : "Your Edition 01 timepiece order is confirmed and being prepared at our NShop Horology atelier.";
+
+    const subject = isCancelled
+      ? `NShop Horology Order ${body.orderNumber} Cancelled`
+      : isDelivered
+        ? `NShop Horology Order ${body.orderNumber} Delivered`
+        : `NShop Horology Order ${body.orderNumber} Confirmed`;
 
     const html = `
       <div style="background:#FBF9F6;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1B1C1A;">
         <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1.5px solid #1B1C1A;border-radius:4px;padding:28px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #C0C8C3;padding-bottom:16px;margin-bottom:24px;">
             <span style="font-size:20px;font-weight:700;color:#002B1E;">NShop Horology</span>
-            <span style="font-family:monospace;font-size:12px;font-weight:600;color:${isDelivered ? "#002B1E" : "#A73918"};background:${isDelivered ? "#BBEDD6" : "#FFDBD1"};padding:4px 10px;border-radius:999px;">${badgeText}</span>
+            <span style="font-family:monospace;font-size:12px;font-weight:600;color:${badgeColor};background:${badgeBg};padding:4px 10px;border-radius:999px;">${badgeText}</span>
           </div>
           <h1 style="font-size:24px;margin:0 0 8px 0;color:#1B1C1A;">${heading}</h1>
           <p style="font-size:14px;line-height:1.5;color:#414944;margin:0 0 24px 0;">
@@ -76,12 +96,13 @@ Deno.serve(async (req: Request) => {
               <strong style="font-family:monospace;font-size:13px;color:#1B1C1A;">${paymentMethod}</strong>
             </div>
             <div style="display:flex;justify-content:space-between;">
-              <span style="font-size:14px;color:#414944;">Total paid</span>
+              <span style="font-size:14px;color:#414944;">${isCancelled ? "Order amount" : "Total paid"}</span>
               <strong style="font-family:monospace;font-size:16px;color:#002B1E;">${formattedTotal}</strong>
             </div>
           </div>
           <div style="font-size:13px;color:#414944;line-height:1.5;">
-            <div><strong>Delivery status:</strong> ${isDelivered ? "Delivered" : body.etaLabel}</div>
+            <div><strong>Order status:</strong> ${statusUpper}</div>
+            <div><strong>Delivery:</strong> ${isCancelled ? "Cancelled" : isDelivered ? "Delivered" : body.etaLabel}</div>
             <div><strong>Shipping to:</strong> ${body.shippingAddress}</div>
           </div>
         </div>
@@ -97,9 +118,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: "NShop Horology <nshop-hi@aurosphere.automindiq.tech>",
         to: [body.to],
-        subject: isDelivered
-          ? `NShop Horology Order ${body.orderNumber} Delivered`
-          : `NShop Horology Order ${body.orderNumber} Confirmed`,
+        subject,
         html,
       }),
     });

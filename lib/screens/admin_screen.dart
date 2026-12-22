@@ -855,23 +855,27 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                                         'PACKING',
                                         'SHIPPED',
                                         'DELIVERED',
+                                        'CANCELLED',
                                       ].map((st) {
                                         final active = o.statusLabel == st;
                                         return ChoiceChip(
                                           label: Text(st,
                                               style: NShopTextStyles.labelSm),
                                           selected: active,
-                                          selectedColor:
-                                              NShopColors.primaryContainer,
+                                          selectedColor: st == 'CANCELLED'
+                                              ? NShopColors.errorContainer
+                                              : NShopColors.primaryContainer,
                                           onSelected: (_) {
                                             state.updateOrderStatus(
                                                 o.orderNumber, st);
                                             showNShopToast(
                                               context,
-                                              st == 'DELIVERED'
-                                                  ? 'Order ${o.orderNumber} DELIVERED · Mail sent to ${rec.customerEmail}'
+                                              (st == 'DELIVERED' ||
+                                                      st == 'CANCELLED')
+                                                  ? 'Order ${o.orderNumber} $st · Mail sent to ${rec.customerEmail}'
                                                   : 'Order ${o.orderNumber} updated to $st',
-                                              icon: st == 'DELIVERED'
+                                              icon: (st == 'DELIVERED' ||
+                                                      st == 'CANCELLED')
                                                   ? Icons.mark_email_read_outlined
                                                   : Icons.local_shipping_outlined,
                                             );

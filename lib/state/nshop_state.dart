@@ -1159,6 +1159,16 @@ class NShopState extends ChangeNotifier {
 
   List<OrderTimelineStep> _buildTimelineForStatus(String status) {
     final s = status.toUpperCase();
+    if (s == 'CANCELLED') {
+      return const [
+        OrderTimelineStep(label: 'Order confirmed', dateLabel: 'Done'),
+        OrderTimelineStep(
+          label: 'Order cancelled',
+          dateLabel: 'Cancelled',
+          isActive: true,
+        ),
+      ];
+    }
     final stepIdx = switch (s) {
       'PACKING' => 1,
       'SHIPPED' => 2,
@@ -1197,9 +1207,13 @@ class NShopState extends ChangeNotifier {
       'PACKING' => 'Packing at Atelier',
       'SHIPPED' => 'Shipped · Express Courier',
       'DELIVERED' => 'Delivered',
+      'CANCELLED' => 'Cancelled',
       _ => fallback,
     };
   }
+
+  void cancelOrder(String orderNumber) =>
+      updateOrderStatus(orderNumber, 'CANCELLED');
 
   void updateOrderStatus(String orderNumber, String newStatus) {
     final normalized = newStatus.toUpperCase();
@@ -1221,7 +1235,7 @@ class NShopState extends ChangeNotifier {
           variantLabel: old.variantLabel,
           imageAsset: old.imageAsset,
           productId: old.productId,
-          isActive: normalized != 'DELIVERED',
+          isActive: normalized != 'DELIVERED' && normalized != 'CANCELLED',
           paymentMethod: old.paymentMethod,
           timeline: timeline,
         );
@@ -1241,7 +1255,7 @@ class NShopState extends ChangeNotifier {
             variantLabel: old.variantLabel,
             imageAsset: old.imageAsset,
             productId: old.productId,
-            isActive: normalized != 'DELIVERED',
+            isActive: normalized != 'DELIVERED' && normalized != 'CANCELLED',
             paymentMethod: old.paymentMethod,
             timeline: timeline,
           );
@@ -1269,7 +1283,8 @@ class NShopState extends ChangeNotifier {
           tone: NotificationTone.primary,
         ),
       );
-      if (normalized == 'DELIVERED' && targetEmail.isNotEmpty) {
+      if ((normalized == 'DELIVERED' || normalized == 'CANCELLED') &&
+          targetEmail.isNotEmpty) {
         NShopSupabaseService.sendOrderConfirmationEmail(
           to: targetEmail,
           customerName: targetName,
@@ -1277,10 +1292,10 @@ class NShopState extends ChangeNotifier {
           productName: updatedOrder.productName,
           variantLabel: updatedOrder.variantLabel,
           total: updatedOrder.total,
-          etaLabel: 'Delivered',
+          etaLabel: normalized == 'CANCELLED' ? 'Cancelled' : 'Delivered',
           shippingAddress: targetAddress,
           paymentMethod: updatedOrder.paymentMethod,
-          status: 'DELIVERED',
+          status: normalized,
         );
       }
     }

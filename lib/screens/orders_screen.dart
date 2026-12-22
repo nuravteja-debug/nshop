@@ -217,6 +217,40 @@ class _ActiveOrderCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (order.statusLabel != 'DELIVERED' &&
+                  order.statusLabel != 'CANCELLED')
+                NShopPressScale(
+                  pressedScale: 0.96,
+                  onTap: () {
+                    final state = NShopScope.of(context);
+                    state.cancelOrder(order.orderNumber);
+                    showNShopToast(
+                      context,
+                      'Order ${order.orderNumber} cancelled · Email sent',
+                      icon: Icons.cancel_outlined,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NShopSpacing.gutterMd,
+                      vertical: NShopSpacing.gutterSm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NShopColors.errorContainer,
+                      borderRadius: BorderRadius.circular(NShopSpacing.radius),
+                      border: Border.all(
+                        color: NShopColors.error,
+                        width: NShopSpacing.borderWidth,
+                      ),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: NShopTextStyles.labelMd.copyWith(
+                        color: NShopColors.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ],

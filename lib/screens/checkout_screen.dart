@@ -17,6 +17,13 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
   bool _confirmed = false;
   bool _razorpayLoading = false;
   String _confirmedOrderNumber = '#NS-4093';
+  final _promoCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _promoCtrl.dispose();
+    super.dispose();
+  }
 
   void _showEditAddressSheet() {
     final state = NShopScope.of(context);
@@ -394,6 +401,155 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
 
                           const SizedBox(height: NShopSpacing.gutterXl),
 
+                          // Coupon Code Section
+                          NShopStaggerEntrance(
+                            index: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'COUPON CODE',
+                                  style: NShopTextStyles.labelSm.copyWith(
+                                    color: NShopColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: NShopSpacing.gutterSm),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _promoCtrl,
+                                        textCapitalization:
+                                            TextCapitalization.characters,
+                                        style: NShopTextStyles.monoMd,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Enter coupon (e.g. EDITION10)',
+                                          contentPadding: EdgeInsets.symmetric(
+                                            horizontal: NShopSpacing.gutterMd,
+                                            vertical: NShopSpacing.gutterSm,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: NShopSpacing.gutterSm),
+                                    NShopPressScale(
+                                      pressedScale: 0.96,
+                                      onTap: () {
+                                        final ok =
+                                            state.applyPromo(_promoCtrl.text);
+                                        if (!ok) {
+                                          showNShopToast(
+                                            context,
+                                            'Invalid coupon code',
+                                            icon: Icons.info_outline_rounded,
+                                          );
+                                        } else {
+                                          showNShopToast(
+                                            context,
+                                            'Coupon ${state.promoCode} applied!',
+                                            icon: Icons
+                                                .check_circle_outline_rounded,
+                                          );
+                                        }
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: NShopSpacing.gutterLg,
+                                          vertical: NShopSpacing.gutterMd,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              NShopColors.surfaceContainerLowest,
+                                          borderRadius: BorderRadius.circular(
+                                              NShopSpacing.radius),
+                                          border: Border.all(
+                                            color: NShopColors.onSurface,
+                                            width: NShopSpacing.borderWidth,
+                                          ),
+                                        ),
+                                        child: Text('Apply',
+                                            style: NShopTextStyles.labelMd),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (state.couponCodes.isNotEmpty) ...[
+                                  const SizedBox(height: NShopSpacing.gutterSm),
+                                  Wrap(
+                                    spacing: NShopSpacing.gutterXs,
+                                    runSpacing: NShopSpacing.gutterXs,
+                                    children:
+                                        state.couponCodes.entries.map((e) {
+                                      final pct = (e.value * 100).round();
+                                      final active = state.promoApplied &&
+                                          state.promoCode == e.key;
+                                      return GestureDetector(
+                                        onTap: () {
+                                          _promoCtrl.text = e.key;
+                                          state.applyPromo(e.key);
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: active
+                                                ? NShopColors.primary
+                                                : NShopColors.surfaceContainerLow,
+                                            borderRadius: BorderRadius.circular(
+                                                NShopSpacing.radiusFull),
+                                            border: Border.all(
+                                              color: active
+                                                  ? NShopColors.primary
+                                                  : NShopColors.outlineVariant,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${e.key} · $pct% OFF',
+                                            style: NShopTextStyles.labelSm
+                                                .copyWith(
+                                              color: active
+                                                  ? NShopColors.onPrimary
+                                                  : NShopColors.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                                if (state.promoApplied) ...[
+                                  const SizedBox(height: NShopSpacing.gutterXs),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${state.promoCode} applied (-${formatInr(state.bagDiscount)})',
+                                        style: NShopTextStyles.bodySm.copyWith(
+                                          color: NShopColors.primary,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: state.removePromo,
+                                        child: Text(
+                                          'Remove',
+                                          style:
+                                              NShopTextStyles.labelSm.copyWith(
+                                            color: NShopColors.secondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: NShopSpacing.gutterXl),
+
                           // Order Summary
                           Container(
                             padding:
@@ -420,11 +576,32 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                       ),
                                     ),
                                     Text(
-                                      formatInr(itemsTotal),
+                                      formatInr(state.bagSubtotal),
                                       style: NShopTextStyles.monoMd,
                                     ),
                                   ],
                                 ),
+                                if (state.promoApplied) ...[
+                                  const SizedBox(height: NShopSpacing.gutterSm),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Coupon (${state.promoCode})',
+                                        style: NShopTextStyles.bodyMd.copyWith(
+                                          color: NShopColors.primary,
+                                        ),
+                                      ),
+                                      Text(
+                                        '-${formatInr(state.bagDiscount)}',
+                                        style: NShopTextStyles.monoMd.copyWith(
+                                          color: NShopColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 const SizedBox(height: NShopSpacing.gutterSm),
                                 Row(
                                   mainAxisAlignment:
