@@ -1,6 +1,6 @@
 # NShop Horology
 
-**Live Website:** [https://nshop.nuravteja.workers.dev/](https://nshop.nuravteja.workers.dev/)
+**Live Website:** [https://nshop.automindiq.tech/](https://nshop.nuravteja.workers.dev/)
 
 **NShop Horology** is a multi-platform Flutter e-commerce application and responsive website for a curated **10-watch Edition 01 collection**, built with a Warm Editorial Minimalism + Brutalist-Lite design system (`#FBF9F6` cream surface, `#002B1E` deep forest emerald, `#A73918` burnt terracotta, 4px corners, 1.5px ink borders, and Playfair / Poppins / Red Hat Mono typography).
 
