@@ -111,65 +111,75 @@ abstract final class NShopMotion {
   static const Curve easeDrawerSlide = Cubic(0.16, 1.0, 0.3, 1.0);
 }
 
-/// Typography tokens: Playfair (editorial serif), Poppins (UI/body), Red Hat Mono (prices/SKUs).
+/// Typography tokens: Cormorant Garamond (luxury editorial serif),
+/// Plus Jakarta Sans (clean UI/body), JetBrains Mono (prices/SKUs).
 abstract final class NShopTextStyles {
-  static TextStyle get displayLg => GoogleFonts.playfair(
-        fontSize: 40,
+  static TextStyle get displayLg => GoogleFonts.cormorantGaramond(
+        fontSize: 44,
         fontWeight: FontWeight.w700,
-        height: 44 / 40,
-        letterSpacing: -0.75,
-        color: NShopColors.onSurface,
-      );
-
-  static TextStyle get displayLgMobile => GoogleFonts.playfair(
-        fontSize: 32,
-        fontWeight: FontWeight.w700,
-        height: 36 / 32,
+        height: 48 / 44,
         letterSpacing: -0.5,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get headlineLg => GoogleFonts.playfair(
-        fontSize: 28,
+  static TextStyle get displayLgMobile => GoogleFonts.cormorantGaramond(
+        fontSize: 36,
         fontWeight: FontWeight.w700,
-        height: 34 / 28,
-        letterSpacing: -0.35,
+        height: 40 / 36,
+        letterSpacing: -0.4,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get headlineMd => GoogleFonts.playfair(
-        fontSize: 22,
+  static TextStyle get headlineLg => GoogleFonts.cormorantGaramond(
+        fontSize: 32,
         fontWeight: FontWeight.w700,
-        height: 28 / 22,
-        letterSpacing: -0.2,
+        height: 36 / 32,
+        letterSpacing: -0.25,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get headlineSm => GoogleFonts.playfair(
-        fontSize: 18,
+  static TextStyle get headlineMd => GoogleFonts.cormorantGaramond(
+        fontSize: 25,
+        fontWeight: FontWeight.w700,
+        height: 30 / 25,
+        letterSpacing: -0.15,
+        color: NShopColors.onSurface,
+      );
+
+  static TextStyle get headlineSm => GoogleFonts.cormorantGaramond(
+        fontSize: 21,
         fontWeight: FontWeight.w600,
+        height: 26 / 21,
+        letterSpacing: 0,
+        color: NShopColors.onSurface,
+      );
+
+  static TextStyle get editorialItalic => GoogleFonts.cormorantGaramond(
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+        fontStyle: FontStyle.italic,
         height: 24 / 18,
+        letterSpacing: 0.2,
+        color: NShopColors.onSurfaceVariant,
+      );
+
+  static TextStyle get titleMd => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: 22 / 15,
         letterSpacing: -0.1,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get titleMd => GoogleFonts.poppins(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        height: 22 / 16,
-        letterSpacing: 0,
-        color: NShopColors.onSurface,
-      );
-
-  static TextStyle get bodyLg => GoogleFonts.poppins(
-        fontSize: 16,
+  static TextStyle get bodyLg => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
         fontWeight: FontWeight.w400,
-        height: 24 / 16,
+        height: 23 / 15,
         letterSpacing: 0,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get bodyMd => GoogleFonts.poppins(
+  static TextStyle get bodyMd => GoogleFonts.plusJakartaSans(
         fontSize: 14,
         fontWeight: FontWeight.w400,
         height: 20 / 14,
@@ -177,49 +187,49 @@ abstract final class NShopTextStyles {
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get bodySm => GoogleFonts.poppins(
+  static TextStyle get bodySm => GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        height: 16 / 12,
+        height: 17 / 12,
         letterSpacing: 0.1,
         color: NShopColors.onSurfaceVariant,
       );
 
-  static TextStyle get labelLg => GoogleFonts.poppins(
-        fontSize: 14,
+  static TextStyle get labelLg => GoogleFonts.plusJakartaSans(
+        fontSize: 13,
         fontWeight: FontWeight.w600,
-        height: 18 / 14,
-        letterSpacing: 0.1,
+        height: 18 / 13,
+        letterSpacing: 0.3,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get labelMd => GoogleFonts.poppins(
+  static TextStyle get labelMd => GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         height: 16 / 12,
-        letterSpacing: 0.2,
+        letterSpacing: 0.35,
         color: NShopColors.onSurface,
       );
 
-  static TextStyle get labelSm => GoogleFonts.redHatMono(
-        fontSize: 12,
+  static TextStyle get labelSm => GoogleFonts.jetBrainsMono(
+        fontSize: 11,
         fontWeight: FontWeight.w600,
-        height: 14 / 12,
-        letterSpacing: 0.5,
+        height: 14 / 11,
+        letterSpacing: 0.8,
         color: NShopColors.onSurface,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle get monoMd => GoogleFonts.redHatMono(
-        fontSize: 14,
+  static TextStyle get monoMd => GoogleFonts.jetBrainsMono(
+        fontSize: 13,
         fontWeight: FontWeight.w600,
-        height: 20 / 14,
-        letterSpacing: 0,
+        height: 20 / 13,
+        letterSpacing: 0.1,
         color: NShopColors.onSurface,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle get monoHeadlineSm => GoogleFonts.redHatMono(
+  static TextStyle get monoHeadlineSm => GoogleFonts.jetBrainsMono(
         fontSize: 18,
         fontWeight: FontWeight.w600,
         height: 24 / 18,
@@ -228,7 +238,7 @@ abstract final class NShopTextStyles {
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle get monoHeadlineMd => GoogleFonts.redHatMono(
+  static TextStyle get monoHeadlineMd => GoogleFonts.jetBrainsMono(
         fontSize: 22,
         fontWeight: FontWeight.w700,
         height: 28 / 22,
