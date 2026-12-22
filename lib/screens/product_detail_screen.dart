@@ -128,7 +128,7 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final state = NShopScope.of(context);
-    final product = widget.product;
+    final product = state.getById(widget.product.id) ?? widget.product;
     final isLiked = state.isWishlisted(product.id);
 
     return Scaffold(

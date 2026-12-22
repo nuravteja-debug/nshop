@@ -14,14 +14,20 @@ class NShopAdminScreen extends StatefulWidget {
 class _NShopAdminScreenState extends State<NShopAdminScreen> {
   final _adminEmailCtrl = TextEditingController();
   final _adminPasswordCtrl = TextEditingController();
+  final _couponCodeCtrl = TextEditingController();
+  final _couponPercentCtrl = TextEditingController(text: '20');
+  final _razorpayKeyCtrl = TextEditingController();
   String? _adminError;
   bool _obscureAdminPw = true;
-  int _adminTab = 0; // 0: Catalog, 1: Orders, 2: Logins & Users
+  int _adminTab = 0; // 0: Catalog, 1: Orders, 2: Coupons & API, 3: Logins
 
   @override
   void dispose() {
     _adminEmailCtrl.dispose();
     _adminPasswordCtrl.dispose();
+    _couponCodeCtrl.dispose();
+    _couponPercentCtrl.dispose();
+    _razorpayKeyCtrl.dispose();
     super.dispose();
   }
 
@@ -577,21 +583,27 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                       Row(
                         children: [
                           _AdminTabChip(
-                            label: 'Catalog (${products.length})',
+                            label: 'Catalog',
                             selected: _adminTab == 0,
                             onTap: () => setState(() => _adminTab = 0),
                           ),
-                          const SizedBox(width: NShopSpacing.gutterSm),
+                          const SizedBox(width: NShopSpacing.gutterXs),
                           _AdminTabChip(
                             label: 'Orders (${allOrders.length})',
                             selected: _adminTab == 1,
                             onTap: () => setState(() => _adminTab = 1),
                           ),
-                          const SizedBox(width: NShopSpacing.gutterSm),
+                          const SizedBox(width: NShopSpacing.gutterXs),
                           _AdminTabChip(
-                            label: 'Logins (${logins.length})',
+                            label: 'Coupons & API',
                             selected: _adminTab == 2,
                             onTap: () => setState(() => _adminTab = 2),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterXs),
+                          _AdminTabChip(
+                            label: 'Logins (${logins.length})',
+                            selected: _adminTab == 3,
+                            onTap: () => setState(() => _adminTab = 3),
                           ),
                         ],
                       ),
@@ -872,6 +884,213 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                               ),
                             );
                           }),
+                      ] else if (_adminTab == 2) ...[
+                        // Create Coupon Code Card
+                        Text(
+                          'CREATE DISCOUNT COUPON',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterSm),
+                        Container(
+                          padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLowest,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.outlineVariant,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: TextField(
+                                      controller: _couponCodeCtrl,
+                                      textCapitalization:
+                                          TextCapitalization.characters,
+                                      style: NShopTextStyles.monoMd,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Coupon code',
+                                        hintText: 'VIP20',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _couponPercentCtrl,
+                                      keyboardType: TextInputType.number,
+                                      style: NShopTextStyles.monoMd,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Discount %',
+                                        hintText: '20',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterMd),
+                              NShopPrimaryButton(
+                                label: 'Create coupon code',
+                                leadingIcon: Icons.local_offer_outlined,
+                                onTap: () {
+                                  final pct = double.tryParse(
+                                      _couponPercentCtrl.text.trim());
+                                  if (pct == null) {
+                                    showNShopToast(
+                                        context, 'Enter valid discount %');
+                                    return;
+                                  }
+                                  final err = state.createCouponCode(
+                                      _couponCodeCtrl.text, pct);
+                                  if (err != null) {
+                                    showNShopToast(context, err);
+                                    return;
+                                  }
+                                  final created =
+                                      _couponCodeCtrl.text.trim().toUpperCase();
+                                  _couponCodeCtrl.clear();
+                                  showNShopToast(
+                                    context,
+                                    'Coupon $created (${pct.toStringAsFixed(0)}% OFF) active',
+                                    icon: Icons.check_circle_outline_rounded,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterLg),
+                        Text(
+                          'ACTIVE COUPONS (${state.couponCodes.length})',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterSm),
+                        ...state.couponCodes.entries.map((e) {
+                          final pct = (e.value * 100).round();
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                                bottom: NShopSpacing.gutterXs),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: NShopSpacing.gutterMd,
+                                vertical: NShopSpacing.gutterSm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: NShopColors.surfaceContainerLowest,
+                                borderRadius: BorderRadius.circular(
+                                    NShopSpacing.radius),
+                                border: Border.all(
+                                    color: NShopColors.outlineVariant),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(e.key,
+                                          style: NShopTextStyles.monoMd),
+                                      const SizedBox(
+                                          width: NShopSpacing.gutterSm),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: NShopColors.primaryContainer,
+                                          borderRadius: BorderRadius.circular(
+                                              NShopSpacing.radiusFull),
+                                        ),
+                                        child: Text(
+                                          '$pct% OFF',
+                                          style: NShopTextStyles.labelSm
+                                              .copyWith(
+                                            color:
+                                                NShopColors.onPrimaryContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline,
+                                        size: 18, color: NShopColors.error),
+                                    onPressed: () {
+                                      state.deleteCouponCode(e.key);
+                                      showNShopToast(
+                                          context, 'Removed coupon ${e.key}');
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: NShopSpacing.gutterXl),
+                        // Razorpay API Key Setting in Admin
+                        Text(
+                          'RAZORPAY API KEY ID',
+                          style: NShopTextStyles.labelSm.copyWith(
+                            color: NShopColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: NShopSpacing.gutterSm),
+                        Container(
+                          padding: const EdgeInsets.all(NShopSpacing.gutterLg),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLowest,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: NShopColors.outlineVariant,
+                              width: NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                state.razorpayKeyId.isNotEmpty
+                                    ? 'Active Key ID: ${state.razorpayKeyId}'
+                                    : 'Using Supabase RAZORPAY_KEY_ID secret (or set below)',
+                                style: NShopTextStyles.bodySm,
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterSm),
+                              TextField(
+                                controller: _razorpayKeyCtrl,
+                                style: NShopTextStyles.monoMd,
+                                decoration: const InputDecoration(
+                                  labelText: 'Razorpay Key ID',
+                                  hintText: 'rzp_test_...',
+                                ),
+                              ),
+                              const SizedBox(height: NShopSpacing.gutterMd),
+                              NShopSecondaryButton(
+                                label: 'Save Razorpay Key ID',
+                                onTap: () {
+                                  state.updateRazorpayKeyId(
+                                      _razorpayKeyCtrl.text);
+                                  showNShopToast(
+                                    context,
+                                    'Razorpay Key ID saved',
+                                    icon: Icons.check_circle_outline_rounded,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                       ] else ...[
                         Text(
                           'REGISTERED ACCOUNTS (${customers.length})',

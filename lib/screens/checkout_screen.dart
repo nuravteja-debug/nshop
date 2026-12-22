@@ -18,14 +18,6 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
   bool _razorpayLoading = false;
   String _confirmedOrderNumber = '#NS-4093';
 
-  final _razorpayKeyCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _razorpayKeyCtrl.dispose();
-    super.dispose();
-  }
-
   void _showEditAddressSheet() {
     final state = NShopScope.of(context);
     final nameCtrl = TextEditingController(text: state.userName);
@@ -393,17 +385,6 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                         'Pay securely via Razorpay using UPI, Credit/Debit Cards, or Netbanking.',
                                         style: NShopTextStyles.bodySm,
                                       ),
-                                      const SizedBox(
-                                          height: NShopSpacing.gutterMd),
-                                      TextField(
-                                        controller: _razorpayKeyCtrl,
-                                        style: NShopTextStyles.monoMd,
-                                        decoration: const InputDecoration(
-                                          labelText:
-                                              'Razorpay Key ID (optional if set in Supabase)',
-                                          hintText: 'rzp_test_...',
-                                        ),
-                                      ),
                                     ],
                                   ),
                                 ),
@@ -521,7 +502,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                             customerName: state.userName,
                             customerEmail: state.userEmail,
                             customerPhone: state.phoneNumber,
-                            overrideKeyId: _razorpayKeyCtrl.text,
+                            overrideKeyId: state.razorpayKeyId,
                           );
                           if (!context.mounted) return;
                           setState(() => _razorpayLoading = false);

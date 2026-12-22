@@ -36,12 +36,100 @@ class NShopState extends ChangeNotifier {
   static const String adminPassword = 'NShop@2026';
 
   bool isAdmin = false;
+  String razorpayKeyId = '';
 
   NShopState() {
     _authSub = NShopSupabaseService.authStateChanges?.listen(_handleAuthChange);
     final current = NShopSupabaseService.currentUser;
     if (current != null) {
-      _hydrateFromSupabaseUser(current);
+      isSignedIn = true;
+      profileCompleted = true;
+      _hydrateFromSupabaseUser(current, isInitialSession: true);
+    }
+    if (NShopSupabaseService.isReady) {
+      _syncCatalogFromSupabase();
+    }
+  }
+
+  Future<void> _syncCatalogFromSupabase() async {
+    final rows = await NShopSupabaseService.fetchProducts();
+    if (rows.isNotEmpty) {
+      for (final row in rows) {
+        final id = row['id'] as String?;
+        final priceNum = row['price'] as num?;
+        if (id == null || priceNum == null) continue;
+        final priceVal = priceNum.toDouble();
+        // Skip stale < 1000 USD seed values
+        if (priceVal < 1000) continue;
+        final stock = (row['stock_label'] as String?) ?? 'IN STOCK';
+        final existingIdx = products.indexWhere((p) => p.id == id);
+        if (existingIdx != -1) {
+          final old = products[existingIdx];
+          products[existingIdx] = Product(
+            id: old.id,
+            sku: old.sku,
+            name: (row['name'] as String?) ?? old.name,
+            subtitle: (row['subtitle'] as String?) ?? old.subtitle,
+            category: old.category,
+            defaultColorway: old.defaultColorway,
+            price: priceVal,
+            rating: old.rating,
+            reviewCount: old.reviewCount,
+            imageAsset: old.imageAsset,
+            stockLabel: stock,
+            isLowStock: stock.contains('LOW') || stock.contains('LIMITED'),
+            colorways: old.colorways,
+            sizes: old.sizes,
+            materialsDescription: old.materialsDescription,
+            shippingDescription: old.shippingDescription,
+          );
+        } else {
+          final catKey = (row['category'] as String?) ?? 'automatic';
+          final cat = ProductCategory.values.firstWhere(
+            (c) => c.key == catKey,
+            orElse: () => ProductCategory.automatic,
+          );
+          final sizesRaw = row['sizes'];
+          final sizes = sizesRaw is List
+              ? sizesRaw.map((e) => e.toString()).toList()
+              : ['40mm'];
+          products.add(
+            Product(
+              id: id,
+              sku: (row['sku'] as String?) ?? 'NH-ED1',
+              name: (row['name'] as String?) ?? 'NShop Watch',
+              subtitle: (row['subtitle'] as String?) ?? 'Edition 01 timepiece',
+              category: cat,
+              defaultColorway:
+                  (row['default_colorway'] as String?) ?? 'Brushed Steel',
+              price: priceVal,
+              rating: ((row['rating'] as num?) ?? 5.0).toDouble(),
+              reviewCount: ((row['review_count'] as num?) ?? 1).toInt(),
+              imageAsset: (row['image_asset'] as String?) ??
+                  'assets/images/watch_01_chrono38.png',
+              stockLabel: stock,
+              isLowStock: (row['is_low_stock'] as bool?) ?? false,
+              colorways: const [
+                ColorwayOption(
+                    name: 'Brushed Steel', color: NShopColors.primary),
+              ],
+              sizes: sizes.isEmpty ? ['40mm'] : sizes,
+              materialsDescription:
+                  (row['materials_description'] as String?) ?? '',
+              shippingDescription:
+                  (row['shipping_description'] as String?) ??
+                      'Insured 2-day express courier.',
+            ),
+          );
+        }
+      }
+      notifyListeners();
+    }
+
+    final dbCoupons = await NShopSupabaseService.fetchCoupons();
+    if (dbCoupons.isNotEmpty) {
+      couponCodes.addAll(dbCoupons);
+      notifyListeners();
     }
   }
 
@@ -319,12 +407,20 @@ class NShopState extends ChangeNotifier {
     super.dispose();
   }
 
+  final Map<String, double> couponCodes = {
+    'EDITION10': 0.10,
+    'WELCOME15': 0.15,
+  };
+
   void _handleAuthChange(AuthState authState) {
     final user = authState.session?.user;
     if (user != null &&
         (authState.event == AuthChangeEvent.signedIn ||
             authState.event == AuthChangeEvent.initialSession)) {
-      _hydrateFromSupabaseUser(user);
+      _hydrateFromSupabaseUser(
+        user,
+        isInitialSession: authState.event == AuthChangeEvent.initialSession,
+      );
     } else if (authState.event == AuthChangeEvent.signedOut) {
       isSignedIn = false;
       profileCompleted = false;
@@ -332,14 +428,18 @@ class NShopState extends ChangeNotifier {
     }
   }
 
-  Future<void> _hydrateFromSupabaseUser(User user) async {
+  Future<void> _hydrateFromSupabaseUser(
+    User user, {
+    bool isInitialSession = false,
+  }) async {
     final meta = user.userMetadata ?? const <String, dynamic>{};
     userEmail = user.email ?? userEmail;
     userName = (meta['full_name'] as String?) ??
         (meta['name'] as String?) ??
         userEmail.split('@').first;
-    isSignedIn = true;
-    notifyListeners();
+    if (isInitialSession) {
+      profileCompleted = true;
+    }
 
     final profile = await NShopSupabaseService.ensureAndFetchProfile(user);
     if (profile != null) {
@@ -353,8 +453,11 @@ class NShopState extends ChangeNotifier {
       }
       final c = (profile['city'] as String?) ?? '';
       if (c.isNotEmpty) city = c;
-      shippingAddress =
-          (profile['shipping_address'] as String?) ?? shippingAddress;
+      final addr = (profile['shipping_address'] as String?) ?? '';
+      if (addr.isNotEmpty) {
+        shippingAddress = addr;
+        profileCompleted = true;
+      }
       paymentSummary =
           (profile['payment_summary'] as String?) ?? paymentSummary;
       final wb = profile['wallet_balance'];
@@ -367,6 +470,7 @@ class NShopState extends ChangeNotifier {
         ..clear()
         ..addAll(savedIds);
     }
+    isSignedIn = true;
     notifyListeners();
   }
 
@@ -775,21 +879,46 @@ class NShopState extends ChangeNotifier {
 
   bool applyPromo(String code) {
     final normalized = code.trim().toUpperCase();
-    if (normalized == 'DROP10' || normalized.isEmpty) {
+    final rate = couponCodes[normalized];
+    if (rate != null) {
       _promoApplied = true;
-      _promoCode = 'DROP10';
-      _promoRate = 0.10;
-      notifyListeners();
-      return true;
-    }
-    if (normalized == 'WELCOME15') {
-      _promoApplied = true;
-      _promoCode = 'WELCOME15';
-      _promoRate = 0.15;
+      _promoCode = normalized;
+      _promoRate = rate;
       notifyListeners();
       return true;
     }
     return false;
+  }
+
+  /// Admin: create or update a discount coupon code (1–90%).
+  String? createCouponCode(String code, double discountPercent) {
+    final clean = code.trim().toUpperCase();
+    if (clean.length < 3) return 'Coupon code must be at least 3 characters.';
+    if (discountPercent < 1 || discountPercent > 90) {
+      return 'Discount must be between 1% and 90%.';
+    }
+    final rate = discountPercent / 100.0;
+    couponCodes[clean] = rate;
+    NShopSupabaseService.upsertCoupon(clean, rate);
+    notifyListeners();
+    return null;
+  }
+
+  void deleteCouponCode(String code) {
+    final clean = code.trim().toUpperCase();
+    couponCodes.remove(clean);
+    if (_promoCode == clean) {
+      _promoApplied = false;
+      _promoCode = '';
+      _promoRate = 0.0;
+    }
+    NShopSupabaseService.deleteCoupon(clean);
+    notifyListeners();
+  }
+
+  void updateRazorpayKeyId(String keyId) {
+    razorpayKeyId = keyId.trim();
+    notifyListeners();
   }
 
   void removePromo() {
@@ -1209,12 +1338,18 @@ class NShopState extends ChangeNotifier {
         }
       }
     }
+    NShopSupabaseService.updateProductPriceInDb(
+      id: productId,
+      price: newPrice,
+      stockLabel: nextStock,
+    );
     notifyListeners();
   }
 
   /// Admin: add a new timepiece to the live catalog.
   void addProduct(Product product) {
     products.add(product);
+    NShopSupabaseService.upsertProductInDb(product);
     notifyListeners();
   }
 }

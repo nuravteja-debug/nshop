@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/nshop_models.dart';
 
 /// Supabase client & database sync service.
 ///
@@ -369,6 +370,106 @@ class NShopSupabaseService {
         keyId: null,
         error: e.toString(),
       );
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchProducts() async {
+    final c = client;
+    if (c == null) return const [];
+    try {
+      final rows = await c.from('products').select();
+      return (rows as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      debugPrint('Supabase fetchProducts error: $e');
+      return const [];
+    }
+  }
+
+  static Future<void> updateProductPriceInDb({
+    required String id,
+    required double price,
+    required String stockLabel,
+  }) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c
+          .from('products')
+          .update({'price': price, 'stock_label': stockLabel})
+          .eq('id', id);
+    } catch (e) {
+      debugPrint('Supabase updateProductPriceInDb error: $e');
+    }
+  }
+
+  static Future<void> upsertProductInDb(Product p) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('products').upsert({
+        'id': p.id,
+        'sku': p.sku,
+        'name': p.name,
+        'subtitle': p.subtitle,
+        'category': p.category.key,
+        'default_colorway': p.defaultColorway,
+        'price': p.price,
+        'rating': p.rating,
+        'review_count': p.reviewCount,
+        'image_asset': p.imageAsset,
+        'stock_label': p.stockLabel,
+        'is_low_stock': p.isLowStock,
+        'sizes': p.sizes,
+        'materials_description': p.materialsDescription,
+        'shipping_description': p.shippingDescription,
+      });
+    } catch (e) {
+      debugPrint('Supabase upsertProductInDb error: $e');
+    }
+  }
+
+  static Future<Map<String, double>> fetchCoupons() async {
+    final c = client;
+    if (c == null) return const {};
+    try {
+      final rows =
+          await c.from('coupons').select().eq('active', true) as List;
+      final out = <String, double>{};
+      for (final row in rows) {
+        final code = (row['code'] as String?)?.toUpperCase();
+        final rate = (row['discount_rate'] as num?)?.toDouble();
+        if (code != null && rate != null && rate > 0) {
+          out[code] = rate;
+        }
+      }
+      return out;
+    } catch (e) {
+      debugPrint('Supabase fetchCoupons error: $e');
+      return const {};
+    }
+  }
+
+  static Future<void> upsertCoupon(String code, double rate) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('coupons').upsert({
+        'code': code.toUpperCase(),
+        'discount_rate': rate,
+        'active': true,
+      });
+    } catch (e) {
+      debugPrint('Supabase upsertCoupon error: $e');
+    }
+  }
+
+  static Future<void> deleteCoupon(String code) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('coupons').delete().eq('code', code.toUpperCase());
+    } catch (e) {
+      debugPrint('Supabase deleteCoupon error: $e');
     }
   }
 }

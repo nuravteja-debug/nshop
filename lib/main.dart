@@ -74,9 +74,7 @@ class _NShopAppState extends State<NShopApp> {
         debugShowCheckedModeBanner: false,
         theme: buildNShopTheme(),
         home: _state.isSignedIn
-            ? (_state.profileCompleted
-                ? const NShopMainShell()
-                : const NShopProfileSetupScreen())
+            ? const NShopMainShell()
             : const NShopOnboardingScreen(),
         onGenerateRoute: (settings) {
           switch (settings.name) {
