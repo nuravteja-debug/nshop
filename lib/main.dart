@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/admin_screen.dart';
 import 'screens/bag_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
@@ -89,6 +90,8 @@ class _NShopAppState extends State<NShopApp> {
               return nshopRoute<void>(const NShopBagScreen());
             case '/orders':
               return nshopRoute<void>(const NShopOrdersScreen());
+            case '/admin':
+              return nshopRoute<void>(const NShopAdminScreen());
             case '/offline':
               return nshopRoute<void>(const NShopOfflineScreen());
             default:

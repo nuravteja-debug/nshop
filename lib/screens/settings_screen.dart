@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
+import 'admin_screen.dart';
 import 'bag_screen.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
@@ -468,6 +469,44 @@ class NShopSettingsScreen extends StatelessWidget {
                               },
                             ),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: NShopSpacing.gutterXl),
+
+                // Admin Console Entry
+                NShopStaggerEntrance(
+                  index: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ADMINISTRATION',
+                        style: NShopTextStyles.labelSm.copyWith(
+                          color: NShopColors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: NShopSpacing.gutterSm),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: NShopColors.surfaceContainerLowest,
+                          borderRadius:
+                              BorderRadius.circular(NShopSpacing.radius),
+                          border: Border.all(
+                            color: NShopColors.outlineVariant,
+                            width: NShopSpacing.borderWidth,
+                          ),
+                        ),
+                        child: _ChevronRow(
+                          title: 'Catalog & Pricing Admin',
+                          subtitle:
+                              'Edit watch prices & add new timepieces (${state.products.length})',
+                          onTap: () => Navigator.of(context).push(
+                            nshopRoute<void>(const NShopAdminScreen()),
+                          ),
                         ),
                       ),
                     ],

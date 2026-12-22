@@ -34,8 +34,8 @@ class NShopState extends ChangeNotifier {
   StreamSubscription<AuthState>? _authSub;
   final Map<String, _UserAccount> _accounts = {};
 
-  final List<Product> products = const [
-    Product(
+  final List<Product> products = [
+    const Product(
       id: 'chrono-38',
       sku: 'NH-CHR-01',
       name: 'Chrono 38',
@@ -59,7 +59,7 @@ class NShopState extends ChangeNotifier {
       shippingDescription:
           'Insured 2-day express courier with signature delivery and 30-day studio returns.',
     ),
-    Product(
+    const Product(
       id: 'meridian-40',
       sku: 'NH-AUT-02',
       name: 'Meridian 40',
@@ -82,7 +82,7 @@ class NShopState extends ChangeNotifier {
       shippingDescription:
           'Insured 2-day express courier with signature delivery.',
     ),
-    Product(
+    const Product(
       id: 'apex-field-36',
       sku: 'NH-FLD-03',
       name: 'Apex Field 36',
@@ -104,7 +104,7 @@ class NShopState extends ChangeNotifier {
           'Grade 2 bead-blasted titanium case, Super-LumiNova BGW9 indices, and 100m water resistance.',
       shippingDescription: 'Complimentary 2-day express courier.',
     ),
-    Product(
+    const Product(
       id: 'solstice-dress',
       sku: 'NH-DRS-04',
       name: 'Solstice 37',
@@ -127,7 +127,7 @@ class NShopState extends ChangeNotifier {
       shippingDescription:
           'Insured 2-day express courier with collector presentation box.',
     ),
-    Product(
+    const Product(
       id: 'atelier-chrono',
       sku: 'NH-CHR-05',
       name: 'Atelier Chrono',
@@ -149,7 +149,7 @@ class NShopState extends ChangeNotifier {
           'Column-wheel meca-quartz chronograph with recessed sub-dials and solid 316L steel bracelet.',
       shippingDescription: 'Insured 2-day express courier with signature delivery.',
     ),
-    Product(
+    const Product(
       id: 'valencia-auto',
       sku: 'NH-AUT-06',
       name: 'Valencia Auto',
@@ -172,7 +172,7 @@ class NShopState extends ChangeNotifier {
       shippingDescription:
           'Insured 2-day express courier with collector presentation box.',
     ),
-    Product(
+    const Product(
       id: 'scout-gmt-38',
       sku: 'NH-FLD-07',
       name: 'Scout 38',
@@ -194,7 +194,7 @@ class NShopState extends ChangeNotifier {
           'Screw-down crown, 200m water resistance, and woven nylon + steel bracelet kit.',
       shippingDescription: 'Complimentary 2-day express courier.',
     ),
-    Product(
+    const Product(
       id: 'monolith-36',
       sku: 'NH-DRS-08',
       name: 'Monolith 36',
@@ -217,7 +217,7 @@ class NShopState extends ChangeNotifier {
       shippingDescription:
           'Insured 2-day express courier with collector presentation box.',
     ),
-    Product(
+    const Product(
       id: 'nordic-chrono',
       sku: 'NH-CHR-09',
       name: 'Nordic 41',
@@ -239,7 +239,7 @@ class NShopState extends ChangeNotifier {
           'High-contrast cream panda dial with terracotta sweep hand and perforated leather strap.',
       shippingDescription: 'Insured 2-day express courier with signature delivery.',
     ),
-    Product(
+    const Product(
       id: 'horizon-auto',
       sku: 'NH-AUT-10',
       name: 'Horizon 40',
@@ -807,6 +807,43 @@ class NShopState extends ChangeNotifier {
 
   void toggleFaceIdSignIn(bool value) {
     faceIdSignIn = value;
+    notifyListeners();
+  }
+
+  /// Admin: update a watch's price and optional stock label.
+  void updateProductPrice(
+    String productId,
+    double newPrice, {
+    String? stockLabel,
+  }) {
+    final idx = products.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    final old = products[idx];
+    final nextStock = stockLabel ?? old.stockLabel;
+    products[idx] = Product(
+      id: old.id,
+      sku: old.sku,
+      name: old.name,
+      subtitle: old.subtitle,
+      category: old.category,
+      defaultColorway: old.defaultColorway,
+      price: newPrice,
+      rating: old.rating,
+      reviewCount: old.reviewCount,
+      imageAsset: old.imageAsset,
+      stockLabel: nextStock,
+      isLowStock: nextStock.contains('LOW') || nextStock.contains('LIMITED'),
+      colorways: old.colorways,
+      sizes: old.sizes,
+      materialsDescription: old.materialsDescription,
+      shippingDescription: old.shippingDescription,
+    );
+    notifyListeners();
+  }
+
+  /// Admin: add a new timepiece to the live catalog.
+  void addProduct(Product product) {
+    products.add(product);
     notifyListeners();
   }
 }

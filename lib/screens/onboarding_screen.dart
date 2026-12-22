@@ -30,6 +30,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
   late final PageController _pageController;
   late final AnimationController _ambientCtrl;
   int _currentIndex = 0;
+  bool _navigatedToStorefront = false;
 
   @override
   void initState() {
@@ -37,7 +38,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
     _pageController = PageController();
     _ambientCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: const Duration(milliseconds: 3600),
     )..repeat(reverse: true);
   }
 
@@ -55,6 +56,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
   }
 
   void _enterStorefront() {
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       nshopRoute<void>(const NShopMainShell()),
     );
@@ -63,8 +65,8 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
   void _scrollToWatch(int index) {
     _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 620),
-      curve: NShopMotion.easeDrawerSlide,
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeInOutCubic,
     );
   }
 
@@ -85,9 +87,41 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
               child: PageView.builder(
                 controller: _pageController,
                 scrollDirection: Axis.vertical,
-                itemCount: watches.length,
-                onPageChanged: (i) => setState(() => _currentIndex = i),
+                itemCount: watches.length + 1,
+                onPageChanged: (i) {
+                  if (i >= watches.length) {
+                    if (!_navigatedToStorefront) {
+                      _navigatedToStorefront = true;
+                      _enterStorefront();
+                    }
+                    return;
+                  }
+                  setState(() => _currentIndex = i);
+                },
                 itemBuilder: (context, index) {
+                  if (index >= watches.length) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'NSHOP HOROLOGY',
+                            style: NShopTextStyles.labelMd.copyWith(
+                              color: NShopColors.onPrimaryContainer,
+                              letterSpacing: 2.2,
+                            ),
+                          ),
+                          const SizedBox(height: NShopSpacing.gutterSm),
+                          Text(
+                            'Entering Storefront...',
+                            style: NShopTextStyles.headlineLg.copyWith(
+                              color: NShopColors.onPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
                   return AnimatedBuilder(
                     animation: _pageController,
                     builder: (context, child) {
@@ -433,9 +467,9 @@ class _CenteredWatchSlide extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Redesigned Top Scrolling Editorial Title
+                  // Redesigned Top Scrolling Editorial Title (slow parallax glide)
                   Transform.translate(
-                    offset: Offset(delta * 44, delta * -18),
+                    offset: Offset(delta * 64, delta * -26),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -552,9 +586,9 @@ class _CenteredWatchSlide extends StatelessWidget {
 
                   const SizedBox(height: NShopSpacing.gutterMd),
 
-                  // Watch Name & Price with scroll-linked parallax & tracking animation
+                  // Watch Name & Price with slow scroll-linked parallax & tracking animation
                   Transform.translate(
-                    offset: Offset(delta * -38, delta * 24),
+                    offset: Offset(delta * -56, delta * 32),
                     child: Text(
                       watch.name,
                       textAlign: TextAlign.center,
