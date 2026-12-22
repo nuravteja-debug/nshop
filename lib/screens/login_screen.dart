@@ -177,17 +177,33 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                     );
                     return;
                   }
+                  final validationErr = state.validateNewAccount(
+                    name: _nameCtrl.text,
+                    email: _emailCtrl.text,
+                    password: _passwordCtrl.text,
+                  );
+                  if (validationErr != null) {
+                    setSheetState(() => sheetError = validationErr);
+                    return;
+                  }
+                  // Close the modal sheet BEFORE createAccount triggers
+                  // main.dart's pushAndRemoveUntil, otherwise Navigator.pop
+                  // would pop the newly pushed ProfileSetupScreen.
+                  Navigator.pop(ctx);
                   final err = state.createAccount(
                     name: _nameCtrl.text,
                     email: _emailCtrl.text,
                     password: _passwordCtrl.text,
                   );
-                  if (err != null) {
-                    setSheetState(() => sheetError = err);
+                  if (err != null && mounted) {
+                    setState(() => _errorMsg = err);
                     return;
                   }
-                  Navigator.pop(ctx);
-                  _navigateHome('Email verified · Welcome, ${state.userName}!');
+                  if (mounted) {
+                    _navigateHome(
+                      'Email verified · Welcome, ${state.userName}!',
+                    );
+                  }
                 },
               ),
               const SizedBox(height: NShopSpacing.gutterSm),
@@ -238,8 +254,12 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
 
   void _showForgotPasswordSheet() {
     final resetEmailCtrl = TextEditingController(text: _emailCtrl.text);
+    final codeCtrl = TextEditingController();
     final newPwCtrl = TextEditingController();
     String? sheetError;
+    String? statusMsg;
+    String? sentCode;
+    bool sending = false;
 
     showModalBottomSheet<void>(
       context: context,
@@ -257,6 +277,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
+            final codeSent = sentCode != null;
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 NShopSpacing.pageMargin,
@@ -283,21 +304,46 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                   const SizedBox(height: NShopSpacing.gutterXs),
                   TextField(
                     controller: resetEmailCtrl,
+                    enabled: !codeSent,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       hintText: 'you@example.com',
                     ),
                   ),
-                  const SizedBox(height: NShopSpacing.gutterMd),
-                  Text('New password', style: NShopTextStyles.labelMd),
-                  const SizedBox(height: NShopSpacing.gutterXs),
-                  TextField(
-                    controller: newPwCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      hintText: 'Minimum 6 characters',
+                  if (statusMsg != null) ...[
+                    const SizedBox(height: NShopSpacing.gutterSm),
+                    Text(
+                      statusMsg!,
+                      style: NShopTextStyles.bodySm.copyWith(
+                        color: NShopColors.primary,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (codeSent) ...[
+                    const SizedBox(height: NShopSpacing.gutterMd),
+                    Text('6-digit reset code', style: NShopTextStyles.labelMd),
+                    const SizedBox(height: NShopSpacing.gutterXs),
+                    TextField(
+                      controller: codeCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: NShopTextStyles.monoMd,
+                      decoration: const InputDecoration(
+                        hintText: '123456',
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: NShopSpacing.gutterMd),
+                    Text('New password', style: NShopTextStyles.labelMd),
+                    const SizedBox(height: NShopSpacing.gutterXs),
+                    TextField(
+                      controller: newPwCtrl,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        hintText: 'Minimum 6 characters',
+                      ),
+                    ),
+                  ],
                   if (sheetError != null) ...[
                     const SizedBox(height: NShopSpacing.gutterSm),
                     Text(
@@ -309,25 +355,69 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                   ],
                   const SizedBox(height: NShopSpacing.gutterLg),
                   NShopPrimaryButton(
-                    label: 'Update password',
-                    onTap: () {
-                      final err = NShopScope.of(context).resetPassword(
-                        email: resetEmailCtrl.text,
-                        newPassword: newPwCtrl.text,
-                      );
-                      if (err != null) {
-                        setSheetState(() => sheetError = err);
-                        return;
-                      }
-                      _emailCtrl.text = resetEmailCtrl.text.trim();
-                      _passwordCtrl.text = newPwCtrl.text;
-                      Navigator.pop(ctx);
-                      showNShopToast(
-                        context,
-                        'Password updated for ${_emailCtrl.text}',
-                        icon: Icons.lock_reset_rounded,
-                      );
-                    },
+                    label: sending
+                        ? 'Sending code...'
+                        : (codeSent
+                            ? 'Verify & update password'
+                            : 'Send reset code'),
+                    onTap: sending
+                        ? () {}
+                        : () async {
+                            final email = resetEmailCtrl.text.trim();
+                            if (!codeSent) {
+                              if (!email.contains('@') ||
+                                  !email.contains('.')) {
+                                setSheetState(() => sheetError =
+                                    'Please enter a valid email address.');
+                                return;
+                              }
+                              setSheetState(() {
+                                sending = true;
+                                sheetError = null;
+                              });
+                              final code =
+                                  (100000 + Random.secure().nextInt(900000))
+                                      .toString();
+                              final err = await NShopSupabaseService
+                                  .sendVerificationEmail(
+                                to: email,
+                                customerName: email.split('@').first,
+                                code: code,
+                              );
+                              setSheetState(() {
+                                sending = false;
+                                sentCode = code;
+                                statusMsg = err == null
+                                    ? 'Reset code sent via Resend to $email'
+                                    : (NShopSupabaseService.client == null
+                                        ? 'Offline preview code: $code'
+                                        : 'Could not send email ($err)');
+                              });
+                              return;
+                            }
+
+                            if (codeCtrl.text.trim() != sentCode) {
+                              setSheetState(() =>
+                                  sheetError = 'Invalid reset code.');
+                              return;
+                            }
+                            final err = NShopScope.of(context).resetPassword(
+                              email: email,
+                              newPassword: newPwCtrl.text,
+                            );
+                            if (err != null) {
+                              setSheetState(() => sheetError = err);
+                              return;
+                            }
+                            _emailCtrl.text = email;
+                            _passwordCtrl.text = newPwCtrl.text;
+                            Navigator.pop(ctx);
+                            showNShopToast(
+                              context,
+                              'Password updated for ${_emailCtrl.text}',
+                              icon: Icons.lock_reset_rounded,
+                            );
+                          },
                   ),
                 ],
               ),
