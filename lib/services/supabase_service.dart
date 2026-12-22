@@ -452,6 +452,16 @@ class NShopSupabaseService {
     }
   }
 
+  static Future<void> deleteProductInDb(String id) async {
+    final c = client;
+    if (c == null) return;
+    try {
+      await c.from('products').delete().eq('id', id);
+    } catch (e) {
+      debugPrint('Supabase deleteProductInDb error: $e');
+    }
+  }
+
   static Future<Map<String, double>> fetchCoupons() async {
     final c = client;
     if (c == null) return const {};

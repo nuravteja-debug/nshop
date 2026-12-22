@@ -407,10 +407,7 @@ class NShopState extends ChangeNotifier {
     super.dispose();
   }
 
-  final Map<String, double> couponCodes = {
-    'EDITION10': 0.10,
-    'WELCOME15': 0.15,
-  };
+  final Map<String, double> couponCodes = {};
 
   void _handleAuthChange(AuthState authState) {
     final user = authState.session?.user;
@@ -1315,37 +1312,13 @@ class NShopState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Admin: update a watch's price and optional stock label across all pages & bags.
-  void updateProductPrice(
-    String productId,
-    double newPrice, {
-    String? stockLabel,
-  }) {
-    final idx = products.indexWhere((p) => p.id == productId);
+  /// Admin: update any product details & price across all pages & bags.
+  void updateProduct(Product updated) {
+    final idx = products.indexWhere((p) => p.id == updated.id);
     if (idx == -1) return;
-    final old = products[idx];
-    final nextStock = stockLabel ?? old.stockLabel;
-    final updated = Product(
-      id: old.id,
-      sku: old.sku,
-      name: old.name,
-      subtitle: old.subtitle,
-      category: old.category,
-      defaultColorway: old.defaultColorway,
-      price: newPrice,
-      rating: old.rating,
-      reviewCount: old.reviewCount,
-      imageAsset: old.imageAsset,
-      stockLabel: nextStock,
-      isLowStock: nextStock.contains('LOW') || nextStock.contains('LIMITED'),
-      colorways: old.colorways,
-      sizes: old.sizes,
-      materialsDescription: old.materialsDescription,
-      shippingDescription: old.shippingDescription,
-    );
     products[idx] = updated;
     for (var i = 0; i < _bagItems.length; i++) {
-      if (_bagItems[i].product.id == productId) {
+      if (_bagItems[i].product.id == updated.id) {
         _bagItems[i] = BagItem(
           product: updated,
           colorway: _bagItems[i].colorway,
@@ -1356,7 +1329,7 @@ class NShopState extends ChangeNotifier {
     }
     for (final a in _accounts.values) {
       for (var i = 0; i < a.bagItems.length; i++) {
-        if (a.bagItems[i].product.id == productId) {
+        if (a.bagItems[i].product.id == updated.id) {
           a.bagItems[i] = BagItem(
             product: updated,
             colorway: a.bagItems[i].colorway,
@@ -1366,12 +1339,53 @@ class NShopState extends ChangeNotifier {
         }
       }
     }
-    NShopSupabaseService.updateProductPriceInDb(
-      id: productId,
-      price: newPrice,
-      stockLabel: nextStock,
-    );
+    NShopSupabaseService.upsertProductInDb(updated);
     notifyListeners();
+  }
+
+  /// Admin: delete a watch from catalog, wishlists, and bags.
+  void deleteProduct(String productId) {
+    products.removeWhere((p) => p.id == productId);
+    _wishlistIds.remove(productId);
+    _bagItems.removeWhere((b) => b.product.id == productId);
+    for (final a in _accounts.values) {
+      a.wishlistIds.remove(productId);
+      a.bagItems.removeWhere((b) => b.product.id == productId);
+    }
+    NShopSupabaseService.deleteProductInDb(productId);
+    notifyListeners();
+  }
+
+  /// Admin: update a watch's price and optional stock label across all pages & bags.
+  void updateProductPrice(
+    String productId,
+    double newPrice, {
+    String? stockLabel,
+  }) {
+    final idx = products.indexWhere((p) => p.id == productId);
+    if (idx == -1) return;
+    final old = products[idx];
+    final nextStock = stockLabel ?? old.stockLabel;
+    updateProduct(
+      Product(
+        id: old.id,
+        sku: old.sku,
+        name: old.name,
+        subtitle: old.subtitle,
+        category: old.category,
+        defaultColorway: old.defaultColorway,
+        price: newPrice,
+        rating: old.rating,
+        reviewCount: old.reviewCount,
+        imageAsset: old.imageAsset,
+        stockLabel: nextStock,
+        isLowStock: nextStock.contains('LOW') || nextStock.contains('LIMITED'),
+        colorways: old.colorways,
+        sizes: old.sizes,
+        materialsDescription: old.materialsDescription,
+        shippingDescription: old.shippingDescription,
+      ),
+    );
   }
 
   /// Admin: add a new timepiece to the live catalog.

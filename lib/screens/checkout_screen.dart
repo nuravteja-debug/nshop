@@ -423,7 +423,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                                             TextCapitalization.characters,
                                         style: NShopTextStyles.monoMd,
                                         decoration: const InputDecoration(
-                                          hintText: 'Enter coupon (e.g. EDITION10)',
+                                          hintText: 'Enter coupon code',
                                           contentPadding: EdgeInsets.symmetric(
                                             horizontal: NShopSpacing.gutterMd,
                                             vertical: NShopSpacing.gutterSm,

@@ -44,16 +44,26 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
     'assets/images/watch_10_horizon40.png',
   ];
 
-  void _showEditPriceSheet(Product product) {
+  void _showEditProductSheet(Product product) {
     final state = NShopScope.of(context);
+    final nameCtrl = TextEditingController(text: product.name);
+    final subtitleCtrl = TextEditingController(text: product.subtitle);
+    final skuCtrl = TextEditingController(text: product.sku);
+    final colorwayCtrl = TextEditingController(text: product.defaultColorway);
     final priceCtrl =
         TextEditingController(text: product.price.toStringAsFixed(0));
+    final sizesCtrl = TextEditingController(text: product.sizes.join(', '));
+    final materialsCtrl =
+        TextEditingController(text: product.materialsDescription);
+    ProductCategory selectedCategory = product.category;
+    String selectedImage = product.imageAsset;
     String selectedStock = product.stockLabel;
     final stockOptions = [
       'IN STOCK',
       'LOW STOCK',
       'LIMITED',
       'EDITION 01',
+      'OUT OF STOCK',
     ];
 
     showModalBottomSheet<void>(
@@ -70,74 +80,238 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
         ),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            NShopSpacing.pageMargin,
-            NShopSpacing.gutterLg,
-            NShopSpacing.pageMargin,
-            MediaQuery.viewInsetsOf(ctx).bottom + NShopSpacing.gutterXl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Update ${product.name}', style: NShopTextStyles.headlineSm),
-              const SizedBox(height: 4),
-              Text(
-                '${product.sku} · Current: ${formatInr(product.price)}',
-                style: NShopTextStyles.bodySm,
-              ),
-              const SizedBox(height: NShopSpacing.gutterMd),
-              Text('Price (INR ₹)', style: NShopTextStyles.labelMd),
-              const SizedBox(height: NShopSpacing.gutterXs),
-              TextField(
-                controller: priceCtrl,
-                keyboardType: TextInputType.number,
-                style: NShopTextStyles.monoMd,
-                decoration: const InputDecoration(
-                  prefixText: '₹ ',
-                  hintText: '35000',
+        builder: (ctx, setSheetState) => DraggableScrollableSheet(
+          initialChildSize: 0.85,
+          minChildSize: 0.55,
+          maxChildSize: 0.95,
+          expand: false,
+          builder: (ctx, scrollCtrl) => SingleChildScrollView(
+            controller: scrollCtrl,
+            padding: EdgeInsets.fromLTRB(
+              NShopSpacing.pageMargin,
+              NShopSpacing.gutterLg,
+              NShopSpacing.pageMargin,
+              MediaQuery.viewInsetsOf(ctx).bottom + NShopSpacing.gutterXl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Edit ${product.name}', style: NShopTextStyles.headlineSm),
+                const SizedBox(height: 4),
+                Text(
+                  'Modify any watch details or pricing across the entire website.',
+                  style: NShopTextStyles.bodySm,
                 ),
-              ),
-              const SizedBox(height: NShopSpacing.gutterMd),
-              Text('Stock badge', style: NShopTextStyles.labelMd),
-              const SizedBox(height: NShopSpacing.gutterXs),
-              Wrap(
-                spacing: NShopSpacing.gutterSm,
-                runSpacing: NShopSpacing.gutterSm,
-                children: stockOptions.map((opt) {
-                  final active = selectedStock == opt;
-                  return ChoiceChip(
-                    label: Text(opt, style: NShopTextStyles.labelSm),
-                    selected: active,
-                    selectedColor: NShopColors.primaryContainer,
-                    onSelected: (_) => setSheetState(() => selectedStock = opt),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: NShopSpacing.gutterLg),
-              NShopPrimaryButton(
-                label: 'Save price update',
-                onTap: () {
-                  final parsed = double.tryParse(priceCtrl.text.trim());
-                  if (parsed == null || parsed <= 0) {
-                    showNShopToast(context, 'Enter a valid price in INR');
-                    return;
-                  }
-                  state.updateProductPrice(
-                    product.id,
-                    parsed,
-                    stockLabel: selectedStock,
-                  );
-                  Navigator.pop(ctx);
-                  showNShopToast(
-                    context,
-                    '${product.name} updated to ${formatInr(parsed)}',
-                    icon: Icons.check_circle_outline_rounded,
-                  );
-                },
-              ),
-            ],
+                const SizedBox(height: NShopSpacing.gutterLg),
+                Text('Studio watch image', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                SizedBox(
+                  height: 76,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _studioImages.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: NShopSpacing.gutterSm),
+                    itemBuilder: (_, i) {
+                      final path = _studioImages[i];
+                      final active = path == selectedImage;
+                      return GestureDetector(
+                        onTap: () => setSheetState(() => selectedImage = path),
+                        child: Container(
+                          width: 72,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: NShopColors.surfaceContainerLow,
+                            borderRadius:
+                                BorderRadius.circular(NShopSpacing.radius),
+                            border: Border.all(
+                              color: active
+                                  ? NShopColors.primary
+                                  : NShopColors.outlineVariant,
+                              width: active ? 2.5 : NShopSpacing.borderWidth,
+                            ),
+                          ),
+                          child: Image.asset(path, fit: BoxFit.contain),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Text('Watch name', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                TextField(controller: nameCtrl),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Text('Subtitle', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                TextField(controller: subtitleCtrl),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('SKU', style: NShopTextStyles.labelMd),
+                          const SizedBox(height: NShopSpacing.gutterXs),
+                          TextField(controller: skuCtrl),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: NShopSpacing.gutterMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Price (INR ₹)', style: NShopTextStyles.labelMd),
+                          const SizedBox(height: NShopSpacing.gutterXs),
+                          TextField(
+                            controller: priceCtrl,
+                            keyboardType: TextInputType.number,
+                            style: NShopTextStyles.monoMd,
+                            decoration: const InputDecoration(prefixText: '₹ '),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Text('Category', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                Wrap(
+                  spacing: NShopSpacing.gutterSm,
+                  runSpacing: NShopSpacing.gutterSm,
+                  children: ProductCategory.values
+                      .where((c) => c != ProductCategory.all)
+                      .map((cat) {
+                    final active = cat == selectedCategory;
+                    return ChoiceChip(
+                      label: Text(cat.label, style: NShopTextStyles.labelMd),
+                      selected: active,
+                      selectedColor: NShopColors.primaryContainer,
+                      onSelected: (_) =>
+                          setSheetState(() => selectedCategory = cat),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Colorway', style: NShopTextStyles.labelMd),
+                          const SizedBox(height: NShopSpacing.gutterXs),
+                          TextField(controller: colorwayCtrl),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: NShopSpacing.gutterMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Case sizes', style: NShopTextStyles.labelMd),
+                          const SizedBox(height: NShopSpacing.gutterXs),
+                          TextField(controller: sizesCtrl),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Text('Stock badge', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                Wrap(
+                  spacing: NShopSpacing.gutterSm,
+                  runSpacing: NShopSpacing.gutterSm,
+                  children: stockOptions.map((opt) {
+                    final active = selectedStock == opt;
+                    return ChoiceChip(
+                      label: Text(opt, style: NShopTextStyles.labelSm),
+                      selected: active,
+                      selectedColor: NShopColors.primaryContainer,
+                      onSelected: (_) =>
+                          setSheetState(() => selectedStock = opt),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: NShopSpacing.gutterMd),
+                Text('Materials & craft', style: NShopTextStyles.labelMd),
+                const SizedBox(height: NShopSpacing.gutterXs),
+                TextField(controller: materialsCtrl, maxLines: 2),
+                const SizedBox(height: NShopSpacing.gutterLg),
+                NShopPrimaryButton(
+                  label: 'Save product changes',
+                  onTap: () {
+                    final name = nameCtrl.text.trim();
+                    final parsed = double.tryParse(priceCtrl.text.trim());
+                    if (name.isEmpty) {
+                      showNShopToast(context, 'Enter a watch name');
+                      return;
+                    }
+                    if (parsed == null || parsed <= 0) {
+                      showNShopToast(context, 'Enter a valid price in INR');
+                      return;
+                    }
+                    final sizes = sizesCtrl.text
+                        .split(',')
+                        .map((s) => s.trim())
+                        .where((s) => s.isNotEmpty)
+                        .toList();
+                    state.updateProduct(
+                      Product(
+                        id: product.id,
+                        sku: skuCtrl.text.trim().isEmpty
+                            ? product.sku
+                            : skuCtrl.text.trim(),
+                        name: name,
+                        subtitle: subtitleCtrl.text.trim().isEmpty
+                            ? product.subtitle
+                            : subtitleCtrl.text.trim(),
+                        category: selectedCategory,
+                        defaultColorway: colorwayCtrl.text.trim().isEmpty
+                            ? product.defaultColorway
+                            : colorwayCtrl.text.trim(),
+                        price: parsed,
+                        rating: product.rating,
+                        reviewCount: product.reviewCount,
+                        imageAsset: selectedImage,
+                        stockLabel: selectedStock,
+                        isLowStock: selectedStock.contains('LOW') ||
+                            selectedStock.contains('LIMITED'),
+                        colorways: product.colorways,
+                        sizes: sizes.isEmpty ? product.sizes : sizes,
+                        materialsDescription: materialsCtrl.text.trim(),
+                        shippingDescription: product.shippingDescription,
+                      ),
+                    );
+                    Navigator.pop(ctx);
+                    showNShopToast(
+                      context,
+                      'Updated $name (${formatInr(parsed)})',
+                      icon: Icons.check_circle_outline_rounded,
+                    );
+                  },
+                ),
+                const SizedBox(height: NShopSpacing.gutterSm),
+                NShopSecondaryButton(
+                  label: 'Delete product',
+                  leadingIcon: Icons.delete_outline_rounded,
+                  onTap: () {
+                    state.deleteProduct(product.id);
+                    Navigator.pop(ctx);
+                    showNShopToast(
+                      context,
+                      'Removed ${product.name} from catalog',
+                      icon: Icons.delete_outline_rounded,
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -742,7 +916,7 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       NShopPressScale(
-                                        onTap: () => _showEditPriceSheet(p),
+                                        onTap: () => _showEditProductSheet(p),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: NShopSpacing.gutterSm,
@@ -758,7 +932,7 @@ class _NShopAdminScreenState extends State<NShopAdminScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            'Edit price',
+                                            'Edit product',
                                             style: NShopTextStyles.labelSm,
                                           ),
                                         ),

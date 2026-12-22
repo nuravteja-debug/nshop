@@ -297,7 +297,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                                   controller: _promoCtrl,
                                   style: NShopTextStyles.monoMd,
                                   decoration: const InputDecoration(
-                                    hintText: 'Try EDITION10',
+                                    hintText: 'Enter coupon code',
                                     contentPadding: EdgeInsets.symmetric(
                                       horizontal: NShopSpacing.gutterMd,
                                       vertical: NShopSpacing.gutterSm,
@@ -315,7 +315,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                                   if (!ok) {
                                     showNShopToast(
                                       context,
-                                      'Invalid coupon code. Try EDITION10',
+                                      'Invalid coupon code',
                                       icon: Icons.info_outline_rounded,
                                     );
                                   }
