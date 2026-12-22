@@ -7,7 +7,10 @@ import 'theme/nshop_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NShopSupabaseService.initialize();
+  try {
+    await NShopSupabaseService.initialize()
+        .timeout(const Duration(seconds: 3));
+  } catch (_) {}
   runApp(const NShopApp());
 }
 
