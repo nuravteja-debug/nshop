@@ -308,8 +308,10 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                               const SizedBox(width: NShopSpacing.gutterSm),
                               NShopPressScale(
                                 pressedScale: 0.96,
-                                onTap: () {
-                                  final ok = state.applyPromo(_promoCtrl.text);
+                                onTap: () async {
+                                  final ok = await state
+                                      .applyPromoAsync(_promoCtrl.text);
+                                  if (!context.mounted) return;
                                   if (!ok) {
                                     showNShopToast(
                                       context,

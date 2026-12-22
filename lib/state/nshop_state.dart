@@ -878,7 +878,7 @@ class NShopState extends ChangeNotifier {
   }
 
   bool applyPromo(String code) {
-    final normalized = code.trim().toUpperCase();
+    final normalized = code.replaceAll(RegExp(r'\s+'), '').toUpperCase();
     final rate = couponCodes[normalized];
     if (rate != null) {
       _promoApplied = true;
@@ -890,9 +890,22 @@ class NShopState extends ChangeNotifier {
     return false;
   }
 
+  Future<bool> applyPromoAsync(String code) async {
+    if (applyPromo(code)) return true;
+    if (NShopSupabaseService.isReady) {
+      final dbCoupons = await NShopSupabaseService.fetchCoupons();
+      if (dbCoupons.isNotEmpty) {
+        couponCodes.addAll(dbCoupons);
+        notifyListeners();
+        return applyPromo(code);
+      }
+    }
+    return false;
+  }
+
   /// Admin: create or update a discount coupon code (1–90%).
   String? createCouponCode(String code, double discountPercent) {
-    final clean = code.trim().toUpperCase();
+    final clean = code.replaceAll(RegExp(r'\s+'), '').toUpperCase();
     if (clean.length < 3) return 'Coupon code must be at least 3 characters.';
     if (discountPercent < 1 || discountPercent > 90) {
       return 'Discount must be between 1% and 90%.';
