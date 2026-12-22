@@ -200,11 +200,15 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                             AspectRatio(
                               aspectRatio: 1,
                               child: ClipRect(
-                                child: Hero(
-                                  tag: 'product-${product.id}',
-                                  child: NShopHeroImage(
-                                    assetPath: product.imageAsset,
-                                    zoomed: _zoomed,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Hero(
+                                    tag: 'product-${product.id}',
+                                    child: NShopHeroImage(
+                                      assetPath: product.imageAsset,
+                                      fit: BoxFit.contain,
+                                      zoomed: _zoomed,
+                                    ),
                                   ),
                                 ),
                               ),

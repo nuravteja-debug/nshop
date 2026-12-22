@@ -68,11 +68,11 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
     final isWide = MediaQuery.sizeOf(context).width >= 760;
 
     return Scaffold(
-      backgroundColor: NShopColors.surface,
+      backgroundColor: NShopColors.primary,
       body: SafeArea(
         child: Stack(
           children: [
-            // Full-Page Vertical Scroll Showcase with Scroll-Linked Animations
+            // Full-Page Vertical Scroll Showcase over Primary Emerald Background
             ScrollConfiguration(
               behavior: _ScrollDragBehavior(),
               child: PageView.builder(
@@ -91,9 +91,10 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                       final double delta = page - index;
                       final double absDelta = delta.abs().clamp(0.0, 1.0);
                       final double scale = 1.0 - (absDelta * 0.14);
-                      final double opacity = (1.0 - absDelta * 1.25).clamp(0.0, 1.0);
+                      final double opacity =
+                          (1.0 - absDelta * 1.25).clamp(0.0, 1.0);
                       final double translateY = delta * 56;
-                      final double tilt = delta * 0.05;
+                      final double tilt = delta * 0.06;
 
                       return _CenteredWatchSlide(
                         watch: watches[index],
@@ -120,17 +121,17 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
               ),
             ),
 
-            // Pinned Minimal Top Brand Header
+            // Pinned Minimal Top Header on Primary Background
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: NShopColors.surface.withValues(alpha: 0.94),
+                  color: NShopColors.primary.withValues(alpha: 0.94),
                   border: const Border(
                     bottom: BorderSide(
-                      color: NShopColors.outlineVariant,
+                      color: NShopColors.primaryContainer,
                       width: NShopSpacing.borderWidth,
                     ),
                   ),
@@ -155,7 +156,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                                   borderRadius:
                                       BorderRadius.circular(NShopSpacing.radius),
                                   border: Border.all(
-                                    color: NShopColors.onSurface,
+                                    color: NShopColors.onPrimaryContainer,
                                     width: NShopSpacing.borderWidth,
                                   ),
                                 ),
@@ -170,7 +171,9 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                                 child: Text(
                                   'NShop Horology',
                                   overflow: TextOverflow.ellipsis,
-                                  style: NShopTextStyles.headlineSm,
+                                  style: NShopTextStyles.headlineSm.copyWith(
+                                    color: NShopColors.onPrimary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -190,7 +193,9 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                                   ),
                                   child: Text(
                                     'Collection (10)',
-                                    style: NShopTextStyles.labelMd,
+                                    style: NShopTextStyles.labelMd.copyWith(
+                                      color: NShopColors.onPrimaryContainer,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -205,18 +210,14 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                                   vertical: NShopSpacing.gutterSm,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: NShopColors.primary,
+                                  color: NShopColors.surfaceContainerLowest,
                                   borderRadius: BorderRadius.circular(
                                       NShopSpacing.radius),
-                                  border: Border.all(
-                                    color: NShopColors.primary,
-                                    width: NShopSpacing.borderWidth,
-                                  ),
                                 ),
                                 child: Text(
                                   'Sign in',
                                   style: NShopTextStyles.labelMd.copyWith(
-                                    color: NShopColors.onPrimary,
+                                    color: NShopColors.primary,
                                   ),
                                 ),
                               ),
@@ -242,11 +243,10 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                     horizontal: NShopSpacing.gutterXs,
                   ),
                   decoration: BoxDecoration(
-                    color: NShopColors.surfaceContainerLowest
-                        .withValues(alpha: 0.9),
+                    color: NShopColors.primaryContainer.withValues(alpha: 0.85),
                     borderRadius:
                         BorderRadius.circular(NShopSpacing.radiusFull),
-                    border: Border.all(color: NShopColors.outlineVariant),
+                    border: Border.all(color: NShopColors.onPrimaryContainer),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -261,8 +261,9 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen> {
                           height: active ? 22 : 6,
                           decoration: BoxDecoration(
                             color: active
-                                ? NShopColors.secondary
-                                : NShopColors.outlineVariant,
+                                ? NShopColors.accent
+                                : NShopColors.onPrimaryContainer
+                                    .withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(
                                 NShopSpacing.radiusFull),
                           ),
@@ -317,7 +318,7 @@ class _CenteredWatchSlide extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           NShopSpacing.pageMargin,
-          76,
+          72,
           NShopSpacing.pageMargin + 16,
           NShopSpacing.gutterLg,
         ),
@@ -331,132 +332,153 @@ class _CenteredWatchSlide extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (index == 0) ...[
-                    const NShopAnimatedBrandHeader(),
-                    const SizedBox(height: NShopSpacing.gutterLg),
-                  ],
+                  // Number & Category Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NShopSpacing.gutterMd,
+                      vertical: NShopSpacing.gutterXs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NShopColors.primaryContainer,
+                      borderRadius:
+                          BorderRadius.circular(NShopSpacing.radiusFull),
+                      border: Border.all(color: NShopColors.onPrimaryContainer),
+                    ),
+                    child: Text(
+                      '$numLabel / $totalLabel · ${watch.category.label.toUpperCase()} · ${watch.sku}',
+                      style: NShopTextStyles.labelSm.copyWith(
+                        color: NShopColors.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
 
-                  // Centered Watch Showcase Card
+                  const SizedBox(height: NShopSpacing.gutterMd),
+
+                  // Transparent Floating Watch Showcase (no opaque box!)
                   Flexible(
                     child: GestureDetector(
                       onTap: onViewWatch,
                       child: Transform.rotate(
                         angle: tilt,
-                        child: Container(
+                        child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: isWide ? 420 : 310,
-                            maxHeight: isWide ? 360 : 280,
+                            maxWidth: isWide ? 360 : 250,
+                            maxHeight: isWide ? 340 : 240,
                           ),
-                          decoration: BoxDecoration(
-                            color: NShopColors.surfaceContainerLowest,
-                            borderRadius:
-                                BorderRadius.circular(NShopSpacing.radius),
-                            border: Border.all(
-                              color: NShopColors.onSurface,
-                              width: NShopSpacing.borderWidth,
+                          child: Hero(
+                            tag: 'landing-${watch.id}',
+                            child: Image.asset(
+                              watch.imageAsset,
+                              fit: BoxFit.contain,
                             ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Hero(
-                                tag: 'landing-${watch.id}',
-                                child: Image.asset(
-                                  watch.imageAsset,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              Positioned(
-                                top: NShopSpacing.gutterMd,
-                                left: NShopSpacing.gutterMd,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: NShopSpacing.gutterSm,
-                                    vertical: NShopSpacing.gutterXs,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: NShopColors.surfaceContainerLowest,
-                                    borderRadius: BorderRadius.circular(
-                                        NShopSpacing.radiusFull),
-                                    border:
-                                        Border.all(color: NShopColors.onSurface),
-                                  ),
-                                  child: Text(
-                                    '$numLabel / $totalLabel · ${watch.category.label.toUpperCase()}',
-                                    style: NShopTextStyles.labelSm,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: NShopSpacing.gutterMd,
-                                right: NShopSpacing.gutterMd,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: NShopSpacing.gutterMd,
-                                    vertical: NShopSpacing.gutterXs,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: NShopColors.primary,
-                                    borderRadius: BorderRadius.circular(
-                                        NShopSpacing.radiusFull),
-                                  ),
-                                  child: Text(
-                                    '\$${watch.price.toStringAsFixed(0)}',
-                                    style: NShopTextStyles.monoMd.copyWith(
-                                      color: NShopColors.onPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: NShopSpacing.gutterLg),
+                  const SizedBox(height: NShopSpacing.gutterMd),
 
-                  // Centered Watch Title & Subtitle
+                  // Watch Name & Price
                   Text(
                     watch.name,
                     textAlign: TextAlign.center,
-                    style: isWide
-                        ? NShopTextStyles.displayLg
-                        : NShopTextStyles.headlineLg,
+                    style: (isWide
+                            ? NShopTextStyles.displayLg
+                            : NShopTextStyles.headlineLg)
+                        .copyWith(color: NShopColors.onPrimary),
                   ),
                   const SizedBox(height: NShopSpacing.gutterXs),
+                  Text(
+                    '\$${watch.price.toStringAsFixed(0)} · ${watch.sizes.join(' / ')} · ★ ${watch.rating} (${watch.reviewCount})',
+                    textAlign: TextAlign.center,
+                    style: NShopTextStyles.monoMd.copyWith(
+                      color: NShopColors.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: NShopSpacing.gutterXs),
+
+                  // Watch Craft & Materials Detail
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
+                    constraints: const BoxConstraints(maxWidth: 520),
                     child: Text(
-                      '${watch.subtitle} · ${watch.defaultColorway}',
+                      watch.materialsDescription,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: NShopTextStyles.bodyMd.copyWith(
-                        color: NShopColors.onSurfaceVariant,
+                      style: NShopTextStyles.bodySm.copyWith(
+                        color: NShopColors.onPrimary.withValues(alpha: 0.86),
                       ),
                     ),
                   ),
 
                   const SizedBox(height: NShopSpacing.gutterLg),
 
-                  // Centered CTAs
+                  // CTAs
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Row(
                       children: [
                         Expanded(
-                          child: NShopPrimaryButton(
-                            label: 'Inspect watch',
-                            trailingIcon: Icons.arrow_forward_rounded,
+                          child: NShopPressScale(
                             onTap: onViewWatch,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: NShopSpacing.gutterLg,
+                                vertical: NShopSpacing.gutterMd,
+                              ),
+                              decoration: BoxDecoration(
+                                color: NShopColors.surfaceContainerLowest,
+                                borderRadius:
+                                    BorderRadius.circular(NShopSpacing.radius),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Inspect watch',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: NShopTextStyles.labelLg.copyWith(
+                                        color: NShopColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: NShopSpacing.gutterSm),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: NShopColors.primary,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: NShopSpacing.gutterSm),
-                        NShopSecondaryButton(
-                          label: 'All 10',
-                          expand: false,
+                        NShopPressScale(
                           onTap: onExploreAll,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: NShopSpacing.gutterLg,
+                              vertical: NShopSpacing.gutterMd,
+                            ),
+                            decoration: BoxDecoration(
+                              color: NShopColors.primaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(NShopSpacing.radius),
+                              border: Border.all(
+                                color: NShopColors.onPrimaryContainer,
+                                width: NShopSpacing.borderWidth,
+                              ),
+                            ),
+                            child: Text(
+                              'All 10',
+                              style: NShopTextStyles.labelLg.copyWith(
+                                color: NShopColors.onPrimary,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -477,7 +499,7 @@ class _CenteredWatchSlide extends StatelessWidget {
                                 : 'Enter full collection',
                             overflow: TextOverflow.ellipsis,
                             style: NShopTextStyles.labelSm.copyWith(
-                              color: NShopColors.secondary,
+                              color: NShopColors.accent,
                             ),
                           ),
                         ),
@@ -487,7 +509,7 @@ class _CenteredWatchSlide extends StatelessWidget {
                               ? Icons.keyboard_arrow_down_rounded
                               : Icons.arrow_forward_rounded,
                           size: 18,
-                          color: NShopColors.secondary,
+                          color: NShopColors.accent,
                         ),
                       ],
                     ),

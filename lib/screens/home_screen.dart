@@ -235,11 +235,18 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                       Expanded(flex: 5, child: copyBlock),
                                       const Expanded(
                                         flex: 6,
-                                        child: AspectRatio(
-                                          aspectRatio: 16 / 10,
-                                          child: NShopHeroImage(
-                                            assetPath:
-                                                'assets/images/product_watch_steel.jpg',
+                                        child: ColoredBox(
+                                          color: NShopColors.primary,
+                                          child: Padding(
+                                            padding: EdgeInsets.all(24),
+                                            child: AspectRatio(
+                                              aspectRatio: 16 / 10,
+                                              child: NShopHeroImage(
+                                                assetPath:
+                                                    'assets/images/watch_01_chrono38.png',
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -252,11 +259,18 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                                   children: [
                                     Stack(
                                       children: [
-                                        const AspectRatio(
-                                          aspectRatio: 16 / 10,
-                                          child: NShopHeroImage(
-                                            assetPath:
-                                                'assets/images/product_watch_steel.jpg',
+                                        const ColoredBox(
+                                          color: NShopColors.primary,
+                                          child: Padding(
+                                            padding: EdgeInsets.all(16),
+                                            child: AspectRatio(
+                                              aspectRatio: 16 / 10,
+                                              child: NShopHeroImage(
+                                                assetPath:
+                                                    'assets/images/watch_01_chrono38.png',
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                         Positioned(
@@ -564,9 +578,13 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                           scale: _hovered && !reduceMotion ? 1.05 : 1.0,
                           duration: NShopMotion.drawerSlide,
                           curve: NShopMotion.easeDrawerSlide,
-                          child: Image.asset(
-                            product.imageAsset,
-                            fit: BoxFit.cover,
+                          child: Container(
+                            color: NShopColors.surfaceContainerLow,
+                            padding: const EdgeInsets.all(NShopSpacing.gutterSm),
+                            child: Image.asset(
+                              product.imageAsset,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
