@@ -3,6 +3,7 @@ import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
 import 'main_shell.dart';
+import 'onboarding_screen.dart';
 import 'profile_setup_screen.dart';
 
 class NShopLoginScreen extends StatefulWidget {
@@ -203,6 +204,17 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                     children: [
                       Row(
                         children: [
+                          NShopIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            tooltip: 'Back',
+                            onTap: () => Navigator.of(context).canPop()
+                                ? Navigator.of(context).pop()
+                                : Navigator.of(context).pushReplacement(
+                                    nshopRoute<void>(
+                                        const NShopOnboardingScreen()),
+                                  ),
+                          ),
+                          const SizedBox(width: NShopSpacing.gutterSm),
                           Container(
                             width: 36,
                             height: 36,
@@ -236,7 +248,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                           border: Border.all(color: NShopColors.secondary),
                         ),
                         child: Text(
-                          'DROP 04',
+                          'EDITION 01',
                           style: NShopTextStyles.labelSm.copyWith(
                             color: NShopColors.onSecondaryContainer,
                           ),
@@ -620,7 +632,7 @@ class _NShopLoginScreenState extends State<NShopLoginScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'NShop Studio · San Francisco',
+                              'NShop Horology · Edition 01',
                               overflow: TextOverflow.ellipsis,
                               style: NShopTextStyles.bodySm,
                             ),

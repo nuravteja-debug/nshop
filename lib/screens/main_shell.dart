@@ -24,10 +24,15 @@ class NShopMainShell extends StatelessWidget {
           0 => const NShopHomeScreen(),
           1 => NShopProductDetailScreen(
               product: state.products.first,
-              showBackButton: false,
+              showBackButton: true,
+              onBack: () => state.setTab(0),
             ),
-          2 => const NShopWishlistScreen(),
-          _ => const NShopSettingsScreen(),
+          2 => NShopWishlistScreen(
+              onBack: () => state.setTab(0),
+            ),
+          _ => NShopSettingsScreen(
+              onBack: () => state.setTab(0),
+            ),
         },
       ),
     );
@@ -71,7 +76,7 @@ class NShopMainShell extends StatelessWidget {
                 _NavTab(
                   icon: Icons.local_mall_outlined,
                   activeIcon: Icons.local_mall_rounded,
-                  label: 'Drops',
+                  label: 'Edition 01',
                   selected: idx == 1,
                   onTap: () => state.setTab(1),
                 ),

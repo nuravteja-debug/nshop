@@ -150,7 +150,7 @@ class _NShopCheckoutScreenState extends State<NShopCheckoutScreen> {
                             ),
                             const SizedBox(height: NShopSpacing.gutterXs),
                             Text(
-                              'Your Drop 04 pieces are being packed at our San Francisco studio. A confirmation email has been sent to ${state.userEmail}.',
+                              'Your Edition 01 timepiece is being prepared at our horology atelier. A confirmation email has been sent to ${state.userEmail}.',
                               textAlign: TextAlign.center,
                               style: NShopTextStyles.bodyMd.copyWith(
                                 color: NShopColors.onSurfaceVariant,

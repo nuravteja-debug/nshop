@@ -7,7 +7,9 @@ import 'product_detail_screen.dart';
 import 'search_screen.dart';
 
 class NShopWishlistScreen extends StatefulWidget {
-  const NShopWishlistScreen({super.key});
+  const NShopWishlistScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   State<NShopWishlistScreen> createState() => _NShopWishlistScreenState();
@@ -26,6 +28,10 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
         NShopTopBar(
           title: 'Saved',
           showNotifications: false,
+          onBackTap: widget.onBack ??
+              (Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null),
           onSearchTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const NShopSearchScreen()),
           ),
@@ -50,7 +56,7 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
                         Text('No saved items', style: NShopTextStyles.headlineSm),
                         const SizedBox(height: NShopSpacing.gutterXs),
                         Text(
-                          'Tap the heart on any Drop 04 release to save it here.',
+                          'Tap the heart on any Edition 01 timepiece to save it here.',
                           textAlign: TextAlign.center,
                           style: NShopTextStyles.bodyMd.copyWith(
                             color: NShopColors.onSurfaceVariant,

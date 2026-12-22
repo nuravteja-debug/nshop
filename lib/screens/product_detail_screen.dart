@@ -9,10 +9,12 @@ class NShopProductDetailScreen extends StatefulWidget {
     super.key,
     required this.product,
     this.showBackButton = true,
+    this.onBack,
   });
 
   final Product product;
   final bool showBackButton;
+  final VoidCallback? onBack;
 
   @override
   State<NShopProductDetailScreen> createState() =>
@@ -153,7 +155,7 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                     NShopIconButton(
                       icon: Icons.arrow_back_rounded,
                       tooltip: 'Back to storefront',
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: widget.onBack ?? () => Navigator.of(context).pop(),
                     )
                   else
                     const SizedBox(width: 40),

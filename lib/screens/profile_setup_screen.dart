@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
+import 'login_screen.dart';
 import 'main_shell.dart';
 
 class NShopProfileSetupScreen extends StatefulWidget {
@@ -99,7 +100,23 @@ class _NShopProfileSetupScreenState extends State<NShopProfileSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NShopAnimatedBrandHeader(subtitle: 'MEMBER PROFILE'),
+                Row(
+                  children: [
+                    NShopIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Back',
+                      onTap: () => Navigator.of(context).canPop()
+                          ? Navigator.of(context).pop()
+                          : Navigator.of(context).pushReplacement(
+                              nshopRoute<void>(const NShopLoginScreen()),
+                            ),
+                    ),
+                    const SizedBox(width: NShopSpacing.gutterSm),
+                    const Expanded(
+                      child: NShopAnimatedBrandHeader(subtitle: 'MEMBER PROFILE'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: NShopSpacing.gutterXl),
                 NShopStaggerEntrance(
                   index: 0,
@@ -176,7 +193,7 @@ class _NShopProfileSetupScreenState extends State<NShopProfileSetupScreen> {
                         decoration: const InputDecoration(
                           prefixIcon:
                               Icon(Icons.location_on_outlined, size: 20),
-                          hintText: '742 Valencia St, Apt 4B',
+                          hintText: '42 MG Road, Indiranagar',
                         ),
                       ),
                       const SizedBox(height: NShopSpacing.gutterLg),
@@ -186,7 +203,7 @@ class _NShopProfileSetupScreenState extends State<NShopProfileSetupScreen> {
                         controller: _cityCtrl,
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.public_rounded, size: 20),
-                          hintText: 'San Francisco, CA',
+                          hintText: 'Bengaluru, India',
                         ),
                       ),
                       const SizedBox(height: NShopSpacing.gutterXl),

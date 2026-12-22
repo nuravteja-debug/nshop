@@ -81,14 +81,30 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                       autofocus: true,
                       onChanged: (_) => setState(() {}),
                       style: NShopTextStyles.bodyMd,
-                      decoration: const InputDecoration(
-                        hintText: 'Search chronographs, automatics, field watches...',
-                        prefixIcon: Icon(
+                      decoration: InputDecoration(
+                        hintText:
+                            'Search chronographs, automatics, field watches...',
+                        prefixIcon: const Icon(
                           Icons.search_rounded,
                           size: 20,
                           color: NShopColors.onSurfaceVariant,
                         ),
-                        contentPadding: EdgeInsets.symmetric(
+                        suffixIcon: AnimatedSwitcher(
+                          duration: NShopMotion.stateChange,
+                          child: _searchCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  key: const ValueKey('clear-search'),
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('no-clear'),
+                                ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: NShopSpacing.gutterMd,
                           vertical: NShopSpacing.gutterSm,
                         ),
@@ -122,27 +138,42 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                             spacing: NShopSpacing.gutterSm,
                             runSpacing: NShopSpacing.gutterSm,
                             children: _trending.map((t) {
+                              final active =
+                                  _searchCtrl.text.trim().toLowerCase() ==
+                                      t.$2.toLowerCase();
                               return NShopPressScale(
                                 pressedScale: 0.96,
                                 onTap: () {
                                   _searchCtrl.text = t.$2;
                                   setState(() {});
                                 },
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: NShopMotion.stateChange,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: NShopSpacing.gutterMd,
                                     vertical: NShopSpacing.gutterXs + 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: NShopColors.surfaceContainerLow,
+                                    color: active
+                                        ? NShopColors.primary
+                                        : NShopColors.surfaceContainerLow,
                                     borderRadius: BorderRadius.circular(
                                         NShopSpacing.radiusFull),
                                     border: Border.all(
-                                      color: NShopColors.outlineVariant,
+                                      color: active
+                                          ? NShopColors.primary
+                                          : NShopColors.outlineVariant,
                                       width: NShopSpacing.borderWidth,
                                     ),
                                   ),
-                                  child: Text(t.$1, style: NShopTextStyles.labelMd),
+                                  child: Text(
+                                    t.$1,
+                                    style: NShopTextStyles.labelMd.copyWith(
+                                      color: active
+                                          ? NShopColors.onPrimary
+                                          : NShopColors.onSurface,
+                                    ),
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -179,7 +210,8 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                                   child: NShopPressScale(
                                     onTap: () =>
                                         setState(() => _maxPrice = item.$2),
-                                    child: Container(
+                                    child: AnimatedContainer(
+                                      duration: NShopMotion.stateChange,
                                       padding: const EdgeInsets.symmetric(
                                         vertical: NShopSpacing.gutterSm,
                                       ),
@@ -232,63 +264,118 @@ class _NShopSearchScreenState extends State<NShopSearchScreen> {
                     ),
                     const SizedBox(height: NShopSpacing.gutterMd),
 
-                    ...results.map((p) {
-                      return Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: NShopSpacing.gutterSm),
-                        child: NShopPressScale(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => NShopProductDetailScreen(product: p),
-                            ),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.all(NShopSpacing.gutterMd),
-                            decoration: BoxDecoration(
-                              color: NShopColors.surfaceContainerLowest,
-                              borderRadius:
-                                  BorderRadius.circular(NShopSpacing.radius),
-                              border: Border.all(
-                                color: NShopColors.outlineVariant,
-                                width: NShopSpacing.borderWidth,
+                    AnimatedSwitcher(
+                      duration: NShopMotion.surfaceEnter,
+                      switchInCurve: NShopMotion.easeDrawerSlide,
+                      child: results.isEmpty
+                          ? Container(
+                              key: ValueKey('empty-$q-$_maxPrice'),
+                              padding:
+                                  const EdgeInsets.all(NShopSpacing.gutterXl),
+                              decoration: BoxDecoration(
+                                color: NShopColors.surfaceContainerLow,
+                                borderRadius:
+                                    BorderRadius.circular(NShopSpacing.radius),
+                                border: Border.all(
+                                  color: NShopColors.outlineVariant,
+                                  width: NShopSpacing.borderWidth,
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(NShopSpacing.radiusSm),
-                                  child: Image.asset(
-                                    p.imageAsset,
-                                    width: 64,
-                                    height: 64,
-                                    fit: BoxFit.cover,
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.watch_off_outlined,
+                                    size: 32,
+                                    color: NShopColors.onSurfaceVariant,
                                   ),
-                                ),
-                                const SizedBox(width: NShopSpacing.gutterMd),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.name, style: NShopTextStyles.titleMd),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${p.category.label} · ${p.defaultColorway}',
-                                        style: NShopTextStyles.bodySm,
+                                  const SizedBox(height: NShopSpacing.gutterSm),
+                                  Text(
+                                    'No matching timepieces',
+                                    style: NShopTextStyles.titleMd,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Try clearing your filter or searching another caliber.',
+                                    textAlign: TextAlign.center,
+                                    style: NShopTextStyles.bodySm,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              key: ValueKey('$q-$_maxPrice-${results.length}'),
+                              children: results.asMap().entries.map((entry) {
+                                final idx = entry.key;
+                                final p = entry.value;
+                                return NShopStaggerEntrance(
+                                  index: idx,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                        bottom: NShopSpacing.gutterSm),
+                                    child: NShopPressScale(
+                                      onTap: () => Navigator.of(context).push(
+                                        nshopRoute<void>(
+                                          NShopProductDetailScreen(product: p),
+                                        ),
                                       ),
-                                    ],
+                                      child: Container(
+                                        padding: const EdgeInsets.all(
+                                            NShopSpacing.gutterMd),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              NShopColors.surfaceContainerLowest,
+                                          borderRadius: BorderRadius.circular(
+                                              NShopSpacing.radius),
+                                          border: Border.all(
+                                            color: NShopColors.outlineVariant,
+                                            width: NShopSpacing.borderWidth,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      NShopSpacing.radiusSm),
+                                              child: Image.asset(
+                                                p.imageAsset,
+                                                width: 64,
+                                                height: 64,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                                width: NShopSpacing.gutterMd),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(p.name,
+                                                      style: NShopTextStyles
+                                                          .titleMd),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    '${p.category.label} · ${p.defaultColorway}',
+                                                    style:
+                                                        NShopTextStyles.bodySm,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Text(
+                                              formatInr(p.price),
+                                              style: NShopTextStyles.monoMd,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  formatInr(p.price),
-                                  style: NShopTextStyles.monoMd,
-                                ),
-                              ],
+                                );
+                              }).toList(),
                             ),
-                          ),
-                        ),
-                      );
-                    }),
+                    ),
                   ],
                 ),
               ),

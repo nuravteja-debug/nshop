@@ -441,6 +441,7 @@ class NShopTopBar extends StatelessWidget {
   const NShopTopBar({
     super.key,
     required this.title,
+    this.onBackTap,
     this.onSearchTap,
     this.onNotificationsTap,
     this.onBagTap,
@@ -448,6 +449,7 @@ class NShopTopBar extends StatelessWidget {
   });
 
   final String title;
+  final VoidCallback? onBackTap;
   final VoidCallback? onSearchTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onBagTap;
@@ -477,6 +479,14 @@ class NShopTopBar extends StatelessWidget {
           ),
           child: Row(
             children: [
+              if (onBackTap != null) ...[
+                NShopIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: 'Back',
+                  onTap: onBackTap!,
+                ),
+                const SizedBox(width: NShopSpacing.gutterSm),
+              ],
               Expanded(
                 flex: isWide ? 0 : 1,
                 child: GestureDetector(
@@ -521,7 +531,7 @@ class NShopTopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: NShopSpacing.gutterXl),
                 _WebNavLink(
-                  label: 'Drop 04',
+                  label: 'Edition 01',
                   selected: state.currentTabIndex == 1,
                   onTap: () => state.setTab(1),
                 ),
@@ -537,8 +547,8 @@ class NShopTopBar extends StatelessWidget {
                   selected: state.currentTabIndex == 3,
                   onTap: () => state.setTab(3),
                 ),
+                const Spacer(),
               ],
-              const Spacer(),
               if (onSearchTap != null) ...[
                 NShopIconButton(
                   icon: Icons.search_rounded,

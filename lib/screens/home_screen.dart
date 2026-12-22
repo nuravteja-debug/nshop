@@ -52,6 +52,11 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
       children: [
         NShopTopBar(
           title: 'NShop',
+          onBackTap: () => Navigator.of(context).canPop()
+              ? Navigator.of(context).pop()
+              : Navigator.of(context).pushReplacement(
+                  nshopRoute<void>(const NShopOnboardingScreen()),
+                ),
           onSearchTap: () => setState(() => _showSearchDrawer = !_showSearchDrawer),
           onNotificationsTap: () => Navigator.of(context).push(
             nshopRoute<void>(const NShopNotificationsScreen()),
@@ -88,7 +93,8 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                           onChanged: (v) => setState(() => _query = v),
                           style: NShopTextStyles.bodyMd,
                           decoration: const InputDecoration(
-                            hintText: 'Search sneakers, audio, jackets...',
+                            hintText:
+                                'Search chronographs, automatics, field...',
                             prefixIcon: Icon(
                               Icons.search_rounded,
                               size: 20,
@@ -428,8 +434,8 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                       ),
                       (
                         Icons.verified_outlined,
-                        'Numbered Drop 04',
-                        'Small-batch footwear, audio, and technical carry.'
+                        'Numbered Edition 01',
+                        'Ten precision-assembled mechanical and chronograph timepieces.'
                       ),
                       (
                         Icons.autorenew_rounded,
@@ -481,7 +487,7 @@ class _NShopHomeScreenState extends State<NShopHomeScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'NShop Studio · San Francisco · Drop 04',
+                                'NShop Horology · Edition 01',
                                 overflow: TextOverflow.ellipsis,
                                 style: NShopTextStyles.bodySm,
                               ),

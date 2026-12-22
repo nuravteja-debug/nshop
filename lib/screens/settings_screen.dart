@@ -8,7 +8,9 @@ import 'orders_screen.dart';
 import 'search_screen.dart';
 
 class NShopSettingsScreen extends StatelessWidget {
-  const NShopSettingsScreen({super.key});
+  const NShopSettingsScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +29,10 @@ class NShopSettingsScreen extends StatelessWidget {
         NShopTopBar(
           title: 'Settings',
           showNotifications: false,
+          onBackTap: onBack ??
+              (Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null),
           onSearchTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const NShopSearchScreen()),
           ),

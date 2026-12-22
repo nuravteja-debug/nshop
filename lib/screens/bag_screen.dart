@@ -69,7 +69,7 @@ class _NShopBagScreenState extends State<NShopBagScreen> {
                             ),
                             const SizedBox(height: NShopSpacing.gutterXs),
                             Text(
-                              'Explore Drop 04 pieces to add items to your bag.',
+                              'Explore our 10-watch Edition 01 collection to add pieces to your bag.',
                               textAlign: TextAlign.center,
                               style: NShopTextStyles.bodyMd.copyWith(
                                 color: NShopColors.onSurfaceVariant,
