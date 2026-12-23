@@ -26,7 +26,7 @@ class NShopOnboardingScreen extends StatefulWidget {
 }
 
 class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final PageController _pageController;
   late final AnimationController _ambientCtrl;
   int _currentIndex = 0;
@@ -35,6 +35,7 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController();
     _ambientCtrl = AnimationController(
       vsync: this,
@@ -43,7 +44,21 @@ class _NShopOnboardingScreenState extends State<NShopOnboardingScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _ambientCtrl.stop();
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_ambientCtrl.isAnimating) {
+        _ambientCtrl.repeat(reverse: true);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _ambientCtrl.dispose();
     super.dispose();
@@ -576,6 +591,7 @@ class _CenteredWatchSlide extends StatelessWidget {
                               child: Image.asset(
                                 watch.imageAsset,
                                 fit: BoxFit.contain,
+                                cacheWidth: 720,
                               ),
                             ),
                           ),

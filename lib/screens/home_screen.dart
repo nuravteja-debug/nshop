@@ -614,6 +614,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                             child: Image.asset(
                               product.imageAsset,
                               fit: BoxFit.contain,
+                              cacheWidth: 540,
                             ),
                           ),
                         ),
