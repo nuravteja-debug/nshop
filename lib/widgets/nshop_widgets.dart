@@ -217,7 +217,11 @@ class _NShopHeroImageState extends State<NShopHeroImage>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final img = Image.asset(widget.assetPath, fit: widget.fit);
+    final img = Image.asset(
+      widget.assetPath,
+      fit: widget.fit,
+      cacheWidth: 900,
+    );
     if (reduceMotion) return img;
     return AnimatedScale(
       scale: widget.zoomed ? 1.22 : 1.0,
@@ -837,12 +841,13 @@ class NShopAnimatedBrandHeader extends StatefulWidget {
 }
 
 class _NShopAnimatedBrandHeaderState extends State<NShopAnimatedBrandHeader>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _pulseCtrl;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -850,7 +855,21 @@ class _NShopAnimatedBrandHeaderState extends State<NShopAnimatedBrandHeader>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _pulseCtrl.stop();
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_pulseCtrl.isAnimating) {
+        _pulseCtrl.repeat(reverse: true);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pulseCtrl.dispose();
     super.dispose();
   }
