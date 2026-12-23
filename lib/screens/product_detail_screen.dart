@@ -228,7 +228,9 @@ class _NShopProductDetailScreenState extends State<NShopProductDetailScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.all(20),
                                   child: Hero(
-                                    tag: 'product-${product.id}',
+                                    tag: widget.onBack == null
+                                        ? 'product-${product.id}'
+                                        : 'shell-product-${product.id}',
                                     child: NShopHeroImage(
                                       assetPath: product.imageAsset,
                                       fit: BoxFit.contain,
