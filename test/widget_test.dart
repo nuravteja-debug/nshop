@@ -73,7 +73,8 @@ void main() {
     final code = previewText.replaceAll('Offline preview code: ', '').trim();
     await tester.enterText(find.byType(TextField).last, code);
     await tester.tap(find.text('Verify & create account'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
     // Post-login Profile Details screen (name, phone, address, city)

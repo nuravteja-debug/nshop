@@ -44,14 +44,16 @@ class _NShopAppState extends State<NShopApp> {
   void _onStateChanged() {
     if (_state.isSignedIn && !_wasSignedIn) {
       _wasSignedIn = true;
-      _navigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) => _state.profileCompleted
-              ? const NShopMainShell()
-              : const NShopProfileSetupScreen(),
-        ),
-        (route) => false,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigatorKey.currentState?.pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => _state.profileCompleted
+                ? const NShopMainShell()
+                : const NShopProfileSetupScreen(),
+          ),
+          (route) => false,
+        );
+      });
     } else if (!_state.isSignedIn && _wasSignedIn) {
       _wasSignedIn = false;
     }

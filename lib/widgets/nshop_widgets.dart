@@ -1003,7 +1003,10 @@ void showNShopToast(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  ScaffoldMessenger.of(context)
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
