@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../state/nshop_state.dart';
 import '../theme/nshop_theme.dart';
 import '../widgets/nshop_widgets.dart';
@@ -58,8 +59,10 @@ class _NShopProfileSetupScreenState extends State<NShopProfileSetupScreen> {
       setState(() => _errorMsg = 'Please enter your full name.');
       return;
     }
-    if (phone.length < 7) {
-      setState(() => _errorMsg = 'Please enter a valid phone number.');
+    if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
+      setState(
+        () => _errorMsg = 'Please enter a valid 10-digit mobile number.',
+      );
       return;
     }
     if (address.isEmpty) {
@@ -174,14 +177,21 @@ class _NShopProfileSetupScreenState extends State<NShopProfileSetupScreen> {
                         ),
                       ),
                       const SizedBox(height: NShopSpacing.gutterLg),
-                      Text('Phone number', style: NShopTextStyles.labelMd),
+                      Text('Mobile number (10 digits)',
+                          style: NShopTextStyles.labelMd),
                       const SizedBox(height: NShopSpacing.gutterXs),
                       TextField(
                         controller: _phoneCtrl,
-                        keyboardType: TextInputType.phone,
+                        keyboardType: TextInputType.number,
+                        maxLength: 10,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(10),
+                        ],
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.phone_outlined, size: 20),
-                          hintText: '+1 (415) 555-0194',
+                          hintText: '10-digit mobile number',
+                          counterText: '',
                         ),
                       ),
                       const SizedBox(height: NShopSpacing.gutterLg),

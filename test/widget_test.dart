@@ -79,7 +79,7 @@ void main() {
     // Post-login Profile Details screen (name, phone, address, city)
     expect(find.text('Complete your details'), findsOneWidget);
     final profileFields = find.byType(TextField);
-    await tester.enterText(profileFields.at(1), '+1 415 555 0188');
+    await tester.enterText(profileFields.at(1), '9876543210');
     await tester.enterText(profileFields.at(2), '100 Market St');
     await tester.enterText(profileFields.at(3), 'San Francisco, CA');
     await tester.tap(find.text('Save & enter storefront'));
@@ -92,7 +92,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Alex Rivera'), findsOneWidget);
     expect(find.text('alex@nshop.studio'), findsOneWidget);
-    expect(find.textContaining('+1 415 555 0188'), findsOneWidget);
+    expect(find.textContaining('9876543210'), findsOneWidget);
     expect(find.text('No orders yet'), findsOneWidget);
   });
 }
