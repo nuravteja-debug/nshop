@@ -95,5 +95,20 @@ void main() {
     expect(find.text('alex@nshop.studio'), findsOneWidget);
     expect(find.textContaining('9876543210'), findsOneWidget);
     expect(find.text('No orders yet'), findsOneWidget);
+
+    // Go back to Home and tap Heart to like & unlike without TweenSequence assertion
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final firstHeart = find.byIcon(Icons.favorite_border_rounded).first;
+    await tester.ensureVisible(firstHeart);
+    await tester.pump();
+    await tester.tap(firstHeart);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byIcon(Icons.favorite_rounded), findsWidgets);
+    await tester.tap(find.byIcon(Icons.favorite_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

@@ -270,7 +270,7 @@ class _NShopHeartButtonState extends State<NShopHeartButton>
       TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.32), weight: 45),
       TweenSequenceItem(tween: Tween(begin: 1.32, end: 1.0), weight: 55),
     ]).animate(
-      CurvedAnimation(parent: _controller, curve: NShopMotion.easeSpringPop),
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
   }
 
