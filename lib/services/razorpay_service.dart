@@ -1,5 +1,6 @@
 import 'razorpay_stub.dart'
-    if (dart.library.js_interop) 'razorpay_web.dart' as platform_rzp;
+    if (dart.library.js_interop) 'razorpay_web.dart'
+    if (dart.library.io) 'razorpay_mobile.dart' as platform_rzp;
 import 'supabase_service.dart';
 
 class NShopRazorpayService {
