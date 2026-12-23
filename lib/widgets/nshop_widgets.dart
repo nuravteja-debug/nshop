@@ -284,6 +284,7 @@ class _NShopHeartButtonState extends State<NShopHeartButton>
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         if (!reduceMotion) _controller.forward(from: 0);
         widget.onTap();

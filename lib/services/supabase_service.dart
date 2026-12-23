@@ -206,10 +206,13 @@ class NShopSupabaseService {
     if (c == null || uid == null) return;
     try {
       if (liked) {
-        await c.from('wishlists').upsert({
-          'user_id': uid,
-          'product_id': productId,
-        });
+        await c.from('wishlists').upsert(
+          {
+            'user_id': uid,
+            'product_id': productId,
+          },
+          onConflict: 'user_id,product_id',
+        );
       } else {
         await c
             .from('wishlists')

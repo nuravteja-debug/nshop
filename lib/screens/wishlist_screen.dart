@@ -103,6 +103,7 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
                         final product = saved[index];
                         final moved = _movedIds.contains(product.id);
                         return NShopStaggerEntrance(
+                          key: ValueKey('wish-${product.id}'),
                           index: index,
                           child: Padding(
                             padding: const EdgeInsets.only(
@@ -192,15 +193,18 @@ class _NShopWishlistScreenState extends State<NShopWishlistScreen> {
                                                     ],
                                                   ),
                                                 ),
-                                                GestureDetector(
-                                                  onTap: () =>
-                                                      state.toggleWishlist(
-                                                          product.id),
-                                                  child: const Icon(
-                                                    Icons.favorite_rounded,
-                                                    size: 20,
-                                                    color: NShopColors.secondary,
-                                                  ),
+                                                NShopHeartButton(
+                                                  isLiked: true,
+                                                  onTap: () {
+                                                    state.toggleWishlist(
+                                                        product.id);
+                                                    showNShopToast(
+                                                      context,
+                                                      'Removed ${product.name} from saved',
+                                                      icon: Icons
+                                                          .favorite_border_rounded,
+                                                    );
+                                                  },
                                                 ),
                                               ],
                                             ),

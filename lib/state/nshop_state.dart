@@ -1051,6 +1051,7 @@ class NShopState extends ChangeNotifier {
         details: prod?.name ?? productId,
       );
     }
+    _saveCurrentAccountSnapshot();
     notifyListeners();
   }
 
